@@ -308,7 +308,7 @@ const FilesPage: React.FC = () => {
       }}
     >
       {/* 主内容区域 - 统一容器 */}
-      <Box sx={{ px: { xs: 2, sm: 3, md: 4 }, py: 3 }}>
+      <Box sx={{ px: 1, py: 1, height: '100vh', display: 'flex', flexDirection: 'column' }}>
         {/* 批量操作按钮 */}
         {selectedFiles.size > 0 && (
           <Paper sx={{ 
@@ -356,11 +356,13 @@ const FilesPage: React.FC = () => {
         {/* 统一的文件管理区域 */}
         <Paper 
           sx={{ 
-            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
-            borderRadius: 2,
+            boxShadow: 'none',
+            borderRadius: 0,
             overflow: 'hidden',
-            border: '1px solid',
-            borderColor: 'grey.200',
+            border: 'none',
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
           }}
         >
           {/* 顶部操作区 */}
@@ -370,43 +372,58 @@ const FilesPage: React.FC = () => {
             borderColor: 'grey.200',
             px: 3,
             py: 2,
+            flexShrink: 0,
           }}>
-            {/* 主要操作按钮 */}
-            <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 2 }}>
-              <UploadSpeedDial
-                onFilesUpload={files => Array.from(files).forEach(file => handleUploadWrapper(file, currentFolder?.id))}
-                onFoldersUpload={files => {
-                  const folderTree = buildFolderTree(files);
-                  uploadFolderTree(folderTree, currentFolder?.id, handleUploadWrapper);
-                }}
-                parentId={currentFolder?.id}
-              />
-              <Button
-                variant="outlined"
-                color="primary"
-                startIcon={<AddIcon />}
-                onClick={() => setCreateFolderOpen(true)}
-                sx={{ 
-                  height: 36, 
-                  px: 2,
-                  fontWeight: 500,
-                  borderRadius: 1,
-                  borderWidth: '1.5px',
-                }}
-              >
-                新建文件夹
-              </Button>
-            </Box>
-
-            {/* 导航和搜索栏 */}
+            {/* 操作栏 - 水平布局 */}
             <Box sx={{ 
               display: 'flex', 
               alignItems: 'center', 
               justifyContent: 'space-between',
-              flexWrap: 'wrap',
               gap: 2,
             }}>
-              {/* 面包屑导航 */}
+              {/* 左侧操作按钮 */}
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <UploadSpeedDial
+                  onFilesUpload={files => Array.from(files).forEach(file => handleUploadWrapper(file, currentFolder?.id))}
+                  onFoldersUpload={files => {
+                    const folderTree = buildFolderTree(files);
+                    uploadFolderTree(folderTree, currentFolder?.id, handleUploadWrapper);
+                  }}
+                  parentId={currentFolder?.id}
+                />
+                <Button
+                  variant="outlined"
+                  color="primary"
+                  startIcon={<AddIcon />}
+                  onClick={() => setCreateFolderOpen(true)}
+                  sx={{ 
+                    height: 40, 
+                    px: 3,
+                    fontWeight: 500,
+                    borderRadius: 2,
+                    borderWidth: '1.5px',
+                  }}
+                >
+                  新建文件夹
+                </Button>
+              </Box>
+
+              {/* 右侧搜索栏 */}
+              <Box sx={{ minWidth: 300 }}>
+                <FileSearchBar onSearch={searchFiles} />
+              </Box>
+            </Box>
+
+            {/* 面包屑导航 - 独立行 */}
+            <Box sx={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'space-between',
+              mt: 2,
+              pt: 2,
+              borderTop: '1px solid',
+              borderColor: 'grey.200',
+            }}>
               <Breadcrumbs 
                 aria-label="breadcrumb" 
                 sx={{ 
@@ -454,51 +471,50 @@ const FilesPage: React.FC = () => {
                 ))}
               </Breadcrumbs>
 
-              {/* 搜索栏和视图切换 */}
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Box sx={{ minWidth: 280 }}>
-                  <FileSearchBar onSearch={searchFiles} />
-                </Box>
-                
-                {/* 视图切换按钮 */}
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Tooltip title="列表视图" placement="top">
-                    <IconButton
-                      size="small"
-                      onClick={() => setViewMode('list')}
-                      sx={{
-                        bgcolor: viewMode === 'list' ? 'primary.main' : 'transparent',
-                        color: viewMode === 'list' ? 'white' : 'grey.600',
-                        '&:hover': {
-                          bgcolor: viewMode === 'list' ? 'primary.dark' : 'grey.200',
-                        },
-                      }}
-                    >
-                      <ViewListIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                  <Tooltip title="网格视图" placement="top">
-                    <IconButton
-                      size="small"
-                      onClick={() => setViewMode('grid')}
-                      sx={{
-                        bgcolor: viewMode === 'grid' ? 'primary.main' : 'transparent',
-                        color: viewMode === 'grid' ? 'white' : 'grey.600',
-                        '&:hover': {
-                          bgcolor: viewMode === 'grid' ? 'primary.dark' : 'grey.200',
-                        },
-                      }}
-                    >
-                      <ViewModuleIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                </Box>
+              {/* 视图切换按钮 */}
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Tooltip title="列表视图" placement="top">
+                  <IconButton
+                    size="small"
+                    onClick={() => setViewMode('list')}
+                    sx={{
+                      bgcolor: viewMode === 'list' ? 'primary.main' : 'transparent',
+                      color: viewMode === 'list' ? 'white' : 'grey.600',
+                      '&:hover': {
+                        bgcolor: viewMode === 'list' ? 'primary.dark' : 'grey.200',
+                      },
+                    }}
+                  >
+                    <ViewListIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="网格视图" placement="top">
+                  <IconButton
+                    size="small"
+                    onClick={() => setViewMode('grid')}
+                    sx={{
+                      bgcolor: viewMode === 'grid' ? 'primary.main' : 'transparent',
+                      color: viewMode === 'grid' ? 'white' : 'grey.600',
+                      '&:hover': {
+                        bgcolor: viewMode === 'grid' ? 'primary.dark' : 'grey.200',
+                      },
+                    }}
+                  >
+                    <ViewModuleIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
               </Box>
             </Box>
           </Box>
 
           {/* 文件列表区域 */}
-          <Box sx={{ p: 2 }}>
+          <Box sx={{ 
+            flex: 1, 
+            overflow: 'auto',
+            p: 1,
+            display: 'flex',
+            flexDirection: 'column',
+          }}>
             {viewMode === 'list' ? (
               <FileListTable
                 files={files}

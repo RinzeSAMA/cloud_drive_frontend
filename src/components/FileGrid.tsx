@@ -14,6 +14,8 @@ import {
   ListItemText,
   IconButton,
   Paper,
+  Card,
+  CardContent,
 } from '@mui/material';
 import {
   Download as DownloadIcon,
@@ -137,31 +139,32 @@ const FileGrid: React.FC<FileGridProps> = ({
 
   return (
     <>
-             <Grid container spacing={2} sx={{ p: 2 }}>
+                    <Grid container spacing={1} sx={{ p: 0.5 }}>
          {files.map((file) => (
-           <Grid item xs={6} sm={4} md={3} lg={2} key={file.id}>
-             <Box
-               sx={{
-                 width: '100%',
-                 height: 140,
-                 display: 'flex',
-                 flexDirection: 'column',
-                 alignItems: 'center',
-                 cursor: 'pointer',
-                 position: 'relative',
-                 bgcolor: selectedFiles?.has(file.id) ? 'primary.light' : 'transparent',
-                 borderRadius: 0,
-                 p: 2,
-                 minWidth: 0, // 确保flex子元素可以收缩
-                 '&:hover': {
-                   bgcolor: 'grey.50',
-                   '& .file-actions': {
-                     opacity: 1,
-                     visibility: 'visible',
+           <Grid item xs={6} sm={4} md={3} lg={2} key={file.id} sx={{ minWidth: 0, width: '200px', flex: '0 0 200px' }}>
+                             <Card
+                 sx={{
+                   width: '100%',
+                   height: 160, // 增加高度
+                   display: 'flex',
+                   flexDirection: 'column',
+                   alignItems: 'center',
+                   cursor: 'pointer',
+                   position: 'relative',
+                   bgcolor: selectedFiles?.has(file.id) ? 'primary.light' : 'transparent',
+                   borderRadius: 0,
+                   p: 2,
+                   minWidth: 0,
+                   flexShrink: 0,
+                   '&:hover': {
+                     bgcolor: 'grey.50',
+                     '& .file-actions': {
+                       opacity: 1,
+                       visibility: 'visible',
+                     },
                    },
-                 },
-                 transition: 'background-color 0.2s ease',
-               }}
+                   transition: 'background-color 0.2s ease',
+                 }}
               onClick={() => {
                 if (file.isFolder && onEnterFolder) {
                   onEnterFolder(file);
@@ -173,24 +176,24 @@ const FileGrid: React.FC<FileGridProps> = ({
               onMouseLeave={handleMouseLeave}
               onContextMenu={(e) => handleContextMenu(e, file)}
             >
-              {/* 选择框 */}
-              {onSelectFile && (
-                <Box sx={{ position: 'absolute', top: 8, left: 8, zIndex: 1 }}>
-                  <Checkbox
-                    checked={selectedFiles?.has(file.id) || false}
-                    onChange={(e) => {
-                      e.stopPropagation();
-                      onSelectFile(file.id, e.target.checked);
-                    }}
-                    sx={{
-                      color: 'grey.600',
-                      '&.Mui-checked': {
-                        color: 'primary.main',
-                      },
-                    }}
-                  />
-                </Box>
-              )}
+                             {/* 选择框 */}
+               {onSelectFile && (
+                 <Box sx={{ position: 'absolute', top: 4, left: 4, zIndex: 1 }}>
+                   <Checkbox
+                     checked={selectedFiles?.has(file.id) || false}
+                     onChange={(e) => {
+                       e.stopPropagation();
+                       onSelectFile(file.id, e.target.checked);
+                     }}
+                     sx={{
+                       color: 'grey.600',
+                       '&.Mui-checked': {
+                         color: 'primary.main',
+                       },
+                     }}
+                   />
+                 </Box>
+               )}
 
               {/* 文件图标 */}
               <Box sx={{ mb: 1, mt: 2, flexShrink: 0 }}>
@@ -201,32 +204,29 @@ const FileGrid: React.FC<FileGridProps> = ({
               </Box>
 
                              {/* 文件名 - 强制省略号显示 */}
-               <Box sx={{ 
-                 width: '100%', 
-                 textAlign: 'center',
-                 mb: 0.5,
-                 flexShrink: 0,
-                 px: 1,
-                 overflow: 'hidden',
-                 minWidth: 0, // 确保可以收缩
-                 maxWidth: '100%',
-               }}>
+               <Box
+                 sx={{
+                   width: '100%',
+                   textAlign: 'center',
+                   mb: 0.5,
+                   flexShrink: 0,
+                   px: 1,
+                   maxWidth: '140px', // 增加最大宽度
+                   overflow: 'hidden',
+                 }}
+               >
                  <Typography
                    variant="body2"
-                   style={{
+                   sx={{
                      overflow: 'hidden',
                      textOverflow: 'ellipsis',
                      whiteSpace: 'nowrap',
                      fontSize: '12px',
-                     color: file.isFolder ? '#1976d2' : '#000000',
+                     color: file.isFolder ? 'primary.main' : 'text.primary',
                      fontWeight: 400,
                      lineHeight: 1.2,
                      width: '100%',
                      display: 'block',
-                     maxWidth: '100%',
-                     minWidth: 0,
-                     wordBreak: 'normal',
-                     wordWrap: 'normal',
                    }}
                  >
                    {file.filename}
@@ -246,25 +246,25 @@ const FileGrid: React.FC<FileGridProps> = ({
                 {file.isFolder ? formatDate(file.createdAt) : formatFileSize(file.fileSize)}
               </Typography>
 
-              {/* 操作栏 - 悬停时显示在右上角 */}
-              <Box
-                className="file-actions"
-                sx={{
-                  position: 'absolute',
-                  top: 8,
-                  right: 8,
-                  display: 'flex',
-                  gap: 0.5,
-                  opacity: 0,
-                  visibility: 'hidden',
-                  transition: 'opacity 0.2s ease, visibility 0.2s ease',
-                  bgcolor: 'rgba(255, 255, 255, 0.95)',
-                  borderRadius: 1,
-                  p: 0.5,
-                  border: '1px solid',
-                  borderColor: 'grey.200',
-                }}
-              >
+                             {/* 操作栏 - 悬停时显示在右上角 */}
+               <Box
+                 className="file-actions"
+                 sx={{
+                   position: 'absolute',
+                   top: 4,
+                   right: 4,
+                   display: 'flex',
+                   gap: 0.5,
+                   opacity: 0,
+                   visibility: 'hidden',
+                   transition: 'opacity 0.2s ease, visibility 0.2s ease',
+                   bgcolor: 'rgba(255, 255, 255, 0.95)',
+                   borderRadius: 1,
+                   p: 0.5,
+                   border: '1px solid',
+                   borderColor: 'grey.200',
+                 }}
+               >
                 {!file.isFolder && (
                   <IconButton
                     size="small"
@@ -339,7 +339,7 @@ const FileGrid: React.FC<FileGridProps> = ({
                   <DeleteIcon sx={{ fontSize: 14, color: 'grey.600' }} />
                 </IconButton>
               </Box>
-            </Box>
+            </Card>
           </Grid>
         ))}
       </Grid>
@@ -366,9 +366,9 @@ const FileGrid: React.FC<FileGridProps> = ({
               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>
                 名称:
               </Typography>
-              <Typography variant="caption" sx={{ color: 'text.primary', maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {hoveredFile.filename}
-              </Typography>
+                             <Typography variant="caption" sx={{ color: 'text.primary', maxWidth: 200, wordBreak: 'break-all' }}>
+                 {hoveredFile.filename}
+               </Typography>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>

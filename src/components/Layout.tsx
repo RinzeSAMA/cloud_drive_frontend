@@ -272,6 +272,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           bgcolor: 'background.default',
           minHeight: '100vh',
           overflow: 'auto',
+          width: '100%',
+          p: 0,
         }}
       >
         {children}
