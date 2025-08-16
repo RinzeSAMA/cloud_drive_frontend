@@ -1,9 +1,29 @@
 import React, { useRef, useState } from 'react';
-import { SpeedDial, SpeedDialAction, SpeedDialIcon, Dialog, DialogTitle, DialogContent, DialogActions, Button, Typography, Box, LinearProgress, Chip } from '@mui/material';
-import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import AddIcon from '@mui/icons-material/Add';
-import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
-import FolderOpenIcon from '@mui/icons-material/FolderOpen';
+import { 
+  SpeedDial, 
+  SpeedDialAction, 
+  SpeedDialIcon, 
+  Dialog, 
+  DialogTitle, 
+  DialogContent, 
+  DialogActions, 
+  Button, 
+  Typography, 
+  Box, 
+  LinearProgress, 
+  Chip,
+  Paper,
+  IconButton,
+  Tooltip,
+} from '@mui/material';
+import {
+  CloudUpload as CloudUploadIcon,
+  Add as AddIcon,
+  InsertDriveFile as InsertDriveFileIcon,
+  FolderOpen as FolderOpenIcon,
+  Close as CloseIcon,
+  Upload as UploadIcon,
+} from '@mui/icons-material';
 import { useChunkUpload } from '../hooks/useChunkUpload';
 
 interface UploadSpeedDialProps {
@@ -79,6 +99,14 @@ const UploadSpeedDial: React.FC<UploadSpeedDialProps> = ({ onFilesUpload, onFold
     setSelectedFiles([]);
   };
 
+  const formatFileSize = (bytes: number): string => {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
   return (
     <>
       <input
@@ -98,124 +126,193 @@ const UploadSpeedDial: React.FC<UploadSpeedDialProps> = ({ onFilesUpload, onFold
         type="file"
         multiple
         // @ts-ignore
-        webkitdirectory="true"
-        directory="true"
+        webkitdirectory=""
         style={{ display: 'none' }}
         onChange={e => {
-          if (e.target.files) onFoldersUpload(e.target.files);
+          if (e.target.files) {
+            onFoldersUpload(e.target.files);
+          }
           e.target.value = '';
         }}
       />
-      
-      {/* 分片上传对话框 */}
-      <Dialog 
-        open={showChunkUploadDialog} 
-        onClose={handleCancelChunkUpload}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle>
-          大文件分片上传
-        </DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            检测到以下大文件，将使用分片上传以提高稳定性：
-          </Typography>
-          <Box sx={{ mb: 2 }}>
-            {selectedFiles.map((file, index) => (
-              <Box key={index} sx={{ mb: 1, p: 1, border: '1px solid #e0e0e0', borderRadius: 1 }}>
-                <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                  {file.name}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {(file.size / (1024 * 1024)).toFixed(2)} MB
-                </Typography>
-              </Box>
-            ))}
-          </Box>
-          
-          {/* 显示正在进行的上传任务 */}
-          {tasks.length > 0 && (
-            <Box sx={{ mt: 2 }}>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                上传进度：
-              </Typography>
-              {tasks.map(task => (
-                <Box key={task.taskId} sx={{ mb: 1 }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-                    <Typography variant="body2" noWrap sx={{ flex: 1, mr: 1 }}>
-                      {task.filename}
-                    </Typography>
-                    <Chip 
-                      label={task.status} 
-                      size="small"
-                      color={
-                        task.status === 'completed' ? 'success' :
-                        task.status === 'error' ? 'error' :
-                        task.status === 'paused' ? 'warning' : 'primary'
-                      }
-                    />
-                  </Box>
-                  <LinearProgress 
-                    variant="determinate" 
-                    value={task.totalProgress} 
-                    sx={{ height: 6, borderRadius: 3 }}
-                  />
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}>
-                    <Typography variant="caption" color="text.secondary">
-                      {task.totalProgress}%
-                    </Typography>
-                    <Box>
-                      {task.status === 'uploading' && (
-                        <Button size="small" onClick={() => pauseUpload(task.taskId)}>
-                          暂停
-                        </Button>
-                      )}
-                      {task.status === 'paused' && (
-                        <Button size="small" onClick={() => resumeUpload(task.taskId)}>
-                          继续
-                        </Button>
-                      )}
-                      <Button size="small" color="error" onClick={() => cancelUpload(task.taskId)}>
-                        取消
-                      </Button>
-                    </Box>
-                  </Box>
-                </Box>
-              ))}
-            </Box>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCancelChunkUpload}>
-            取消
-          </Button>
-          <Button 
-            onClick={handleStartChunkUpload} 
-            variant="contained"
-            disabled={selectedFiles.length === 0}
-          >
-            开始上传
-          </Button>
-        </DialogActions>
-      </Dialog>
 
+      {/* 主上传按钮 */}
       <SpeedDial
-        ariaLabel="上传"
-        sx={{ position: 'fixed', bottom: 24, right: 24 }}
-        icon={<SpeedDialIcon icon={<CloudUploadIcon />} openIcon={<AddIcon />} />}
+        ariaLabel="上传文件"
+        sx={{
+          position: 'fixed',
+          bottom: 24,
+          right: 24,
+          '& .MuiFab-primary': {
+            width: 52,
+            height: 52,
+            bgcolor: 'primary.main',
+            '&:hover': {
+              bgcolor: 'primary.dark',
+              transform: 'scale(1.05)',
+            },
+            transition: 'all 0.2s ease',
+            boxShadow: '0 4px 16px rgba(45, 127, 249, 0.3)',
+          },
+          '& .MuiSpeedDialAction-fab': {
+            width: 44,
+            height: 44,
+            bgcolor: 'background.paper',
+            color: 'text.primary',
+            border: '1px solid',
+            borderColor: 'grey.200',
+            '&:hover': {
+              bgcolor: 'primary.light',
+              color: 'primary.main',
+              transform: 'scale(1.02)',
+            },
+            transition: 'all 0.2s ease',
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+          },
+        }}
+        icon={<SpeedDialIcon openIcon={<AddIcon />} />}
       >
         <SpeedDialAction
           icon={<InsertDriveFileIcon />}
           tooltipTitle="上传文件"
           onClick={handleFileClick}
+          sx={{
+            '& .MuiSpeedDialAction-staticTooltip': {
+              bgcolor: 'background.paper',
+              color: 'text.primary',
+              border: '1px solid',
+              borderColor: 'grey.200',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+              '& .MuiTooltip-tooltip': {
+                bgcolor: 'background.paper',
+                color: 'text.primary',
+                fontSize: '12px',
+                fontWeight: 500,
+              },
+            },
+          }}
         />
         <SpeedDialAction
           icon={<FolderOpenIcon />}
           tooltipTitle="上传文件夹"
           onClick={handleFolderClick}
+          sx={{
+            '& .MuiSpeedDialAction-staticTooltip': {
+              bgcolor: 'background.paper',
+              color: 'text.primary',
+              border: '1px solid',
+              borderColor: 'grey.200',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+              '& .MuiTooltip-tooltip': {
+                bgcolor: 'background.paper',
+                color: 'text.primary',
+                fontSize: '12px',
+                fontWeight: 500,
+              },
+            },
+          }}
         />
       </SpeedDial>
+
+      {/* 分片上传对话框 */}
+      <Dialog
+        open={showChunkUploadDialog}
+        onClose={handleCancelChunkUpload}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 2,
+            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
+          },
+        }}
+      >
+        <DialogTitle sx={{ 
+          pb: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <UploadIcon sx={{ color: 'primary.main' }} />
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+              大文件分片上传
+            </Typography>
+          </Box>
+          <IconButton
+            onClick={handleCancelChunkUpload}
+            sx={{ color: 'text.secondary' }}
+          >
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        
+        <DialogContent sx={{ pt: 2 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            检测到以下文件超过50MB，建议使用分片上传以获得更好的上传体验：
+          </Typography>
+          
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {selectedFiles.map((file, index) => (
+              <Paper
+                key={index}
+                sx={{
+                  p: 2,
+                  border: '1px solid',
+                  borderColor: 'grey.200',
+                  borderRadius: 1,
+                  bgcolor: 'grey.50',
+                }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 500, color: 'text.primary' }}>
+                    {file.name}
+                  </Typography>
+                  <Chip
+                    label={formatFileSize(file.size)}
+                    size="small"
+                    variant="outlined"
+                    sx={{
+                      fontSize: '11px',
+                      height: 18,
+                      bgcolor: 'background.paper',
+                    }}
+                  />
+                </Box>
+                <Typography variant="caption" color="text.secondary">
+                  文件类型: {file.type || '未知'}
+                </Typography>
+              </Paper>
+            ))}
+          </Box>
+        </DialogContent>
+        
+        <DialogActions sx={{ px: 3, pb: 3, gap: 2 }}>
+          <Button
+            onClick={handleCancelChunkUpload}
+            variant="outlined"
+            sx={{
+              borderRadius: 1,
+              px: 2,
+              fontWeight: 500,
+            }}
+          >
+            取消
+          </Button>
+          <Button
+            onClick={handleStartChunkUpload}
+            variant="contained"
+            startIcon={<UploadIcon />}
+            sx={{
+              borderRadius: 1,
+              px: 2,
+              fontWeight: 500,
+            }}
+          >
+            开始上传
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 };

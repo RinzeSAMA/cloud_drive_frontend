@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
-import { Box, Typography, Paper, Divider, Button, Breadcrumbs, Link, Stack } from '@mui/material';
+import { Box, Typography, Paper, Divider, Button, Breadcrumbs, Link, Stack, IconButton, Tooltip } from '@mui/material';
 import FileListTable from '../components/FileListTable';
+import FileGrid from '../components/FileGrid';
 
 import FileSearchBar from '../components/FileSearchBar';
 import ConfirmationDialog from '../components/ConfirmationDialog';
@@ -18,9 +19,12 @@ import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import AddIcon from '@mui/icons-material/Add';
 import FilePreviewDialog from '../components/FilePreviewDialog';
 import DeleteIcon from '@mui/icons-material/Delete';
+import ViewListIcon from '@mui/icons-material/ViewList';
+import ViewModuleIcon from '@mui/icons-material/ViewModule';
 
 import UploadSpeedDial from '../components/UploadSpeedDial';
 // 删除 useSearchParams, useNavigate 的引入
+import HomeIcon from '@mui/icons-material/Home';
 
 const FilesPage: React.FC = () => {
   // 先声明所有 useState
@@ -28,6 +32,7 @@ const FilesPage: React.FC = () => {
   const [folderStack, setFolderStack] = useState<Array<{ id?: number; name: string; parentId?: number }>>([]);
   const [selectedFiles, setSelectedFiles] = useState<Set<number>>(new Set());
   const [isBatchDeleteOpen, setBatchDeleteOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
 
   const {
     files,
@@ -297,119 +302,238 @@ const FilesPage: React.FC = () => {
   return (
     <Box 
       sx={{ 
-        // position: "relative", 
         minHeight: "100%",
-        p: { xs: 2, sm: 3 },
         bgcolor: 'background.default',
-        borderRadius: 2,
-        // display: 'flex',
-        // flexDirection: 'row',
-        // gap: 3
+        borderRadius: 0,
       }}
     >
-      {/* 右侧主内容区 */}
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        {/* 顶部操作区 */}
-        <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-          <CloudUploadIcon sx={{ color: 'primary.main', mr: 1, fontSize: 32 }} />
-          <Typography variant="h4" component="h1" sx={{ fontWeight: 600, color: 'primary.dark' }}>
-            我的云盘
-          </Typography>
-          <Box sx={{ flex: 1 }} />
-          <Box sx={{ display: 'flex', gap: 2 }}>
-            <UploadSpeedDial
-              onFilesUpload={files => Array.from(files).forEach(file => handleUploadWrapper(file, currentFolder?.id))}
-              onFoldersUpload={files => {
-                const folderTree = buildFolderTree(files);
-                uploadFolderTree(folderTree, currentFolder?.id, handleUploadWrapper);
-              }}
-              parentId={currentFolder?.id}
-            />
-            <Box>
-              <Button
-                variant="outlined"
-                color="primary"
-                startIcon={<AddIcon />}
-                onClick={() => setCreateFolderOpen(true)}
-                sx={{ ml: 1, height: 40 }}
-              >
-                新建文件夹
-              </Button>
-            </Box>
-          </Box>
-        </Box>
-        <Divider sx={{ mb: 3, bgcolor: 'primary.light' }} />
-        <NotificationAlert
-          error={error}
-          success={successMessage}
-          clearError={() => setError(null)}
-        />
-        {/* 面包屑导航 */}
-        <Box sx={{ mb: 2 }}>
-          <Breadcrumbs aria-label="breadcrumb">
-            <Link underline="hover" color="inherit" onClick={() => fetchFilesWithStack(undefined)} sx={{ cursor: 'pointer' }}>
-              根目录
-            </Link>
-            {folderStack.map((folder, idx) => (
-              <Link
-                key={folder.id}
-                underline="hover"
-                color={idx === folderStack.length - 1 ? 'text.primary' : 'inherit'}
-                onClick={() => fetchFilesWithStack(folder.id, folder.name, folder.parentId)}
-                sx={{ cursor: idx === folderStack.length - 1 ? 'default' : 'pointer' }}
-              >
-                {folder.name}
-              </Link>
-            ))}
-          </Breadcrumbs>
-        </Box>
+      {/* 主内容区域 - 统一容器 */}
+      <Box sx={{ px: { xs: 2, sm: 3, md: 4 }, py: 3 }}>
         {/* 批量操作按钮 */}
         {selectedFiles.size > 0 && (
-          <Paper sx={{ p: 2, mb: 2 }}>
-            <Stack direction="row" spacing={2} alignItems="center">
-              <Typography variant="body2" color="text.secondary">
-                已选择 {selectedFiles.size} 个文件
-              </Typography>
+          <Paper sx={{ 
+            p: 2, 
+            mb: 3, 
+            bgcolor: 'primary.light',
+            border: '1px solid',
+            borderColor: 'primary.main',
+            borderRadius: 2,
+          }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                <Typography variant="body2" sx={{ color: 'primary.main', fontWeight: 600, mr: 2 }}>
+                  已选择 {selectedFiles.size} 个文件
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  可进行批量操作
+                </Typography>
+              </Box>
               <Button
                 variant="contained"
                 color="error"
                 startIcon={<DeleteIcon />}
                 onClick={handleBatchDelete}
+                sx={{ 
+                  fontWeight: 500,
+                  borderRadius: 1,
+                  py: 1,
+                  px: 2,
+                }}
               >
                 批量删除
               </Button>
-            </Stack>
+            </Box>
           </Paper>
         )}
+
+        {/* 通知提示 */}
+        <NotificationAlert
+          error={error}
+          success={successMessage}
+          clearError={() => setError(null)}
+        />
+
+        {/* 统一的文件管理区域 */}
         <Paper 
           sx={{ 
-            p: 2, 
-            mt: 3,
-            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)',
-            borderRadius: 3
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
+            borderRadius: 2,
+            overflow: 'hidden',
+            border: '1px solid',
+            borderColor: 'grey.200',
           }}
         >
-          <FileSearchBar onSearch={searchFiles} />
-          <Box sx={{ mt: 3 }}>
-            <FileListTable
-              files={files}
-              loading={loading}
-              pagination={pagination}
-              onDownload={handleDownload}
-              onDeleteClick={openDeleteDialog}
-              onRenameClick={openRenameDialog}
-              onShareClick={openShareDialog}
-              onPreview={handlePreview}
-              onEnterFolder={(file) => fetchFilesWithStack(file.id, file.filename, file.parentId)}
-              selectedFiles={selectedFiles}
-              onSelectFile={handleSelectFile}
-              isAllSelected={isAllSelected}
-              isIndeterminate={isIndeterminate}
-              onSelectAll={handleSelectAll}
-            />
+          {/* 顶部操作区 */}
+          <Box sx={{ 
+            bgcolor: 'background.paper', 
+            borderBottom: '1px solid', 
+            borderColor: 'grey.200',
+            px: 3,
+            py: 2,
+          }}>
+            {/* 主要操作按钮 */}
+            <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 2 }}>
+              <UploadSpeedDial
+                onFilesUpload={files => Array.from(files).forEach(file => handleUploadWrapper(file, currentFolder?.id))}
+                onFoldersUpload={files => {
+                  const folderTree = buildFolderTree(files);
+                  uploadFolderTree(folderTree, currentFolder?.id, handleUploadWrapper);
+                }}
+                parentId={currentFolder?.id}
+              />
+              <Button
+                variant="outlined"
+                color="primary"
+                startIcon={<AddIcon />}
+                onClick={() => setCreateFolderOpen(true)}
+                sx={{ 
+                  height: 36, 
+                  px: 2,
+                  fontWeight: 500,
+                  borderRadius: 1,
+                  borderWidth: '1.5px',
+                }}
+              >
+                新建文件夹
+              </Button>
+            </Box>
+
+            {/* 导航和搜索栏 */}
+            <Box sx={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 2,
+            }}>
+              {/* 面包屑导航 */}
+              <Breadcrumbs 
+                aria-label="breadcrumb" 
+                sx={{ 
+                  '& .MuiBreadcrumbs-ol': { 
+                    alignItems: 'center' 
+                  } 
+                }}
+              >
+                <Link 
+                  underline="hover" 
+                  color="inherit" 
+                  onClick={() => fetchFilesWithStack(undefined)} 
+                  sx={{ 
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    color: 'text.secondary',
+                    fontSize: '14px',
+                    '&:hover': {
+                      color: 'primary.main',
+                    },
+                    transition: 'color 0.2s ease',
+                  }}
+                >
+                  <HomeIcon sx={{ mr: 0.5, fontSize: 16 }} />
+                  我的网盘
+                </Link>
+                {folderStack.map((folder, idx) => (
+                  <Link
+                    key={folder.id}
+                    underline="hover"
+                    color={idx === folderStack.length - 1 ? 'text.primary' : 'text.secondary'}
+                    onClick={() => fetchFilesWithStack(folder.id, folder.name, folder.parentId)}
+                    sx={{ 
+                      cursor: idx === folderStack.length - 1 ? 'default' : 'pointer',
+                      fontSize: '14px',
+                      '&:hover': {
+                        color: 'primary.main',
+                      },
+                      transition: 'color 0.2s ease',
+                    }}
+                  >
+                    {folder.name}
+                  </Link>
+                ))}
+              </Breadcrumbs>
+
+              {/* 搜索栏和视图切换 */}
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <Box sx={{ minWidth: 280 }}>
+                  <FileSearchBar onSearch={searchFiles} />
+                </Box>
+                
+                {/* 视图切换按钮 */}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Tooltip title="列表视图" placement="top">
+                    <IconButton
+                      size="small"
+                      onClick={() => setViewMode('list')}
+                      sx={{
+                        bgcolor: viewMode === 'list' ? 'primary.main' : 'transparent',
+                        color: viewMode === 'list' ? 'white' : 'grey.600',
+                        '&:hover': {
+                          bgcolor: viewMode === 'list' ? 'primary.dark' : 'grey.200',
+                        },
+                      }}
+                    >
+                      <ViewListIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="网格视图" placement="top">
+                    <IconButton
+                      size="small"
+                      onClick={() => setViewMode('grid')}
+                      sx={{
+                        bgcolor: viewMode === 'grid' ? 'primary.main' : 'transparent',
+                        color: viewMode === 'grid' ? 'white' : 'grey.600',
+                        '&:hover': {
+                          bgcolor: viewMode === 'grid' ? 'primary.dark' : 'grey.200',
+                        },
+                      }}
+                    >
+                      <ViewModuleIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                </Box>
+              </Box>
+            </Box>
+          </Box>
+
+          {/* 文件列表区域 */}
+          <Box sx={{ p: 2 }}>
+            {viewMode === 'list' ? (
+              <FileListTable
+                files={files}
+                loading={loading}
+                pagination={pagination}
+                onDownload={handleDownload}
+                onDeleteClick={openDeleteDialog}
+                onRenameClick={openRenameDialog}
+                onShareClick={openShareDialog}
+                onPreview={handlePreview}
+                onEnterFolder={(file) => fetchFilesWithStack(file.id, file.filename, file.parentId)}
+                selectedFiles={selectedFiles}
+                onSelectFile={handleSelectFile}
+                isAllSelected={isAllSelected}
+                isIndeterminate={isIndeterminate}
+                onSelectAll={handleSelectAll}
+              />
+            ) : (
+              <FileGrid
+                files={files}
+                loading={loading}
+                onDownload={handleDownload}
+                onDeleteClick={openDeleteDialog}
+                onRenameClick={openRenameDialog}
+                onShareClick={openShareDialog}
+                onPreview={handlePreview}
+                onEnterFolder={(file) => fetchFilesWithStack(file.id, file.filename, file.parentId)}
+                selectedFiles={selectedFiles}
+                onSelectFile={handleSelectFile}
+              />
+            )}
           </Box>
         </Paper>
       </Box>
+
       {/* 弹窗组件全部移到最外层 */}
       <CreateFolderDialog
         open={isCreateFolderOpen}

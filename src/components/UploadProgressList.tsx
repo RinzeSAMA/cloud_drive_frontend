@@ -9,7 +9,10 @@ import {
   ListItemText, 
   LinearProgress, 
   Collapse, 
-  Badge
+  Badge,
+  Chip,
+  Tooltip,
+  Fade,
 } from '@mui/material';
 import { 
   CloudUpload as UploadIcon,
@@ -17,7 +20,10 @@ import {
   ExpandMore as ExpandMoreIcon, 
   ExpandLess as ExpandLessIcon,
   CheckCircle as CheckCircleIcon,
-  Error as ErrorIcon
+  Error as ErrorIcon,
+  FileUpload as FileUploadIcon,
+  Pause as PauseIcon,
+  PlayArrow as PlayIcon,
 } from '@mui/icons-material';
 
 export interface UploadItem {
@@ -53,141 +59,245 @@ const UploadProgressList: React.FC<UploadProgressListProps> = ({ uploads, onRemo
   const completedUploads = uploads.filter(upload => upload.status === 'completed').length;
   const failedUploads = uploads.filter(upload => upload.status === 'error').length;
 
-  return (
-    <Box
-      sx={{
-        position: 'fixed',
-        bottom: 80,
-        right: 24,
-        width: isHovered || open ? 320 : 'auto',
-        zIndex: 1000,
-        transition: 'width 0.3s ease',
-      }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      <Paper
-        elevation={3}
-        sx={{
-          borderRadius: 2,
-          overflow: 'hidden',
-          border: '1px solid',
-          borderColor: 'divider',
-        }}
-      >
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            p: 1,
-            bgcolor: 'primary.main',
-            color: 'white',
-            cursor: 'pointer',
-          }}
-          onClick={() => setOpen(!open)}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center' }}>
-            <Badge
-              badgeContent={activeUploads}
-              color="error"
-              sx={{ mr: 1 }}
-            >
-              <UploadIcon />
-            </Badge>
-            <Typography variant="subtitle1">
-              文件上传 {completedUploads > 0 && `(${completedUploads} 已完成)`}
-              {failedUploads > 0 && ` (${failedUploads} 失败)`}
-            </Typography>
-          </Box>
-          <Box>
-            {open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-          </Box>
-        </Box>
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'completed':
+        return 'success';
+      case 'error':
+        return 'error';
+      case 'uploading':
+        return 'primary';
+      default:
+        return 'default';
+    }
+  };
 
-        <Collapse in={open}>
-          <List sx={{ maxHeight: '300px', overflowY: 'auto', p: 0 }}>
-            {uploads.map((upload) => (
-              <ListItem
-                key={upload.id}
-                secondaryAction={
-                  <IconButton 
-                    edge="end" 
-                    aria-label="删除" 
-                    onClick={() => onRemove(upload.id)}
-                    size="small"
-                  >
-                    <CloseIcon fontSize="small" />
-                  </IconButton>
-                }
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'completed':
+        return <CheckCircleIcon sx={{ fontSize: 16, color: 'success.main' }} />;
+      case 'error':
+        return <ErrorIcon sx={{ fontSize: 16, color: 'error.main' }} />;
+      case 'uploading':
+        return <FileUploadIcon sx={{ fontSize: 16, color: 'primary.main' }} />;
+      default:
+        return <FileUploadIcon sx={{ fontSize: 16 }} />;
+    }
+  };
+
+  return (
+    <Fade in={uploads.length > 0} timeout={300}>
+      <Box
+        sx={{
+          position: 'fixed',
+          bottom: 80,
+          right: 24,
+          width: isHovered || open ? 360 : 'auto',
+          zIndex: 1000,
+          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        }}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        <Paper
+          elevation={8}
+          sx={{
+            borderRadius: 3,
+            overflow: 'hidden',
+            border: '1px solid',
+            borderColor: 'grey.200',
+            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12), 0 4px 16px rgba(0, 0, 0, 0.08)',
+          }}
+        >
+          {/* 头部 */}
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              p: 2,
+              background: 'linear-gradient(135deg, #2D7FF9 0%, #70a1ff 100%)',
+              color: 'white',
+              cursor: 'pointer',
+            }}
+            onClick={() => setOpen(!open)}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Badge
+                badgeContent={activeUploads}
+                color="error"
                 sx={{ 
-                  borderBottom: '1px solid',
-                  borderColor: 'divider',
-                  bgcolor: upload.status === 'error' ? 'error.light' : 
-                           upload.status === 'completed' ? 'success.light' : 'background.paper',
-                  '&:last-child': {
-                    borderBottom: 'none',
-                  },
-                  py: 0.5
+                  '& .MuiBadge-badge': {
+                    bgcolor: '#FF4757',
+                    color: 'white',
+                    fontWeight: 600,
+                  }
                 }}
               >
-                <ListItemText
-                  primary={
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      {upload.status === 'completed' && <CheckCircleIcon color="success" fontSize="small" />}
-                      {upload.status === 'error' && <ErrorIcon color="error" fontSize="small" />}
-                      <Typography variant="body2" noWrap title={upload.file.name}>
-                        {upload.file.name}
-                      </Typography>
-                    </Box>
-                  }
-                  secondary={
-                    <>
-                      {upload.status === 'uploading' && (
-                        <Box component="span" sx={{ display: 'block', width: '100%', mt: 0.5 }}>
-                          <LinearProgress 
-                            variant="determinate" 
-                            value={upload.progress} 
-                            sx={{ height: 5, borderRadius: 5 }}
-                          />
-                        </Box>
-                      )}
-                      <Box component="span" sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}>
-                        <Typography variant="caption" color="text.secondary">
-                          {upload.status === 'uploading' 
-                            ? `${Math.round(upload.progress)}%` 
-                            : upload.status === 'completed'
-                              ? '已完成'
-                              : '上传失败'}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {formatFileSize(upload.file.size)}
+                <UploadIcon sx={{ fontSize: 20 }} />
+              </Badge>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                文件上传
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 0.5, ml: 1 }}>
+                {completedUploads > 0 && (
+                  <Chip
+                    label={`${completedUploads} 完成`}
+                    size="small"
+                    sx={{
+                      height: 20,
+                      fontSize: '10px',
+                      bgcolor: 'rgba(46, 213, 115, 0.2)',
+                      color: 'white',
+                      border: '1px solid rgba(46, 213, 115, 0.3)',
+                    }}
+                  />
+                )}
+                {failedUploads > 0 && (
+                  <Chip
+                    label={`${failedUploads} 失败`}
+                    size="small"
+                    sx={{
+                      height: 20,
+                      fontSize: '10px',
+                      bgcolor: 'rgba(255, 71, 87, 0.2)',
+                      color: 'white',
+                      border: '1px solid rgba(255, 71, 87, 0.3)',
+                    }}
+                  />
+                )}
+              </Box>
+            </Box>
+            
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              {open ? (
+                <ExpandLessIcon sx={{ fontSize: 20 }} />
+              ) : (
+                <ExpandMoreIcon sx={{ fontSize: 20 }} />
+              )}
+            </Box>
+          </Box>
+
+          {/* 上传列表 */}
+          <Collapse in={open}>
+            <List sx={{ p: 0, maxHeight: 300, overflow: 'auto' }}>
+              {uploads.map((upload) => (
+                <ListItem
+                  key={upload.id}
+                  sx={{
+                    borderBottom: '1px solid',
+                    borderColor: 'grey.100',
+                    '&:last-child': {
+                      borderBottom: 'none',
+                    },
+                    px: 2,
+                    py: 1.5,
+                  }}
+                >
+                  <Box sx={{ width: '100%' }}>
+                    {/* 文件名和状态 */}
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1, minWidth: 0 }}>
+                        {getStatusIcon(upload.status)}
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            fontWeight: 500,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            color: 'text.primary',
+                          }}
+                        >
+                          {upload.file.name}
                         </Typography>
                       </Box>
-                      {upload.error && (
-                        <Typography variant="caption" color="error">
-                          {upload.error}
-                        </Typography>
-                      )}
-                    </>
-                  }
-                />
-              </ListItem>
-            ))}
-          </List>
-        </Collapse>
-      </Paper>
-    </Box>
+                      
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <Chip
+                          label={upload.status === 'uploading' ? '上传中' : 
+                                 upload.status === 'completed' ? '已完成' : '失败'}
+                          size="small"
+                          color={getStatusColor(upload.status) as any}
+                          variant="outlined"
+                          sx={{
+                            height: 20,
+                            fontSize: '10px',
+                            fontWeight: 500,
+                          }}
+                        />
+                        <Tooltip title="移除">
+                          <IconButton
+                            size="small"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onRemove(upload.id);
+                            }}
+                            sx={{
+                              color: 'text.secondary',
+                              '&:hover': {
+                                color: 'error.main',
+                                bgcolor: 'error.light',
+                              },
+                            }}
+                          >
+                            <CloseIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      </Box>
+                    </Box>
+
+                    {/* 进度条 */}
+                    {upload.status === 'uploading' && (
+                      <Box sx={{ width: '100%' }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+                          <Typography variant="caption" color="text.secondary">
+                            上传进度
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+                            {upload.progress}%
+                          </Typography>
+                        </Box>
+                        <LinearProgress
+                          variant="determinate"
+                          value={upload.progress}
+                          sx={{
+                            height: 6,
+                            borderRadius: 3,
+                            bgcolor: 'grey.200',
+                            '& .MuiLinearProgress-bar': {
+                              borderRadius: 3,
+                              background: 'linear-gradient(90deg, #2D7FF9 0%, #70a1ff 100%)',
+                            },
+                          }}
+                        />
+                      </Box>
+                    )}
+
+                    {/* 错误信息 */}
+                    {upload.status === 'error' && upload.error && (
+                      <Typography
+                        variant="caption"
+                        color="error.main"
+                        sx={{
+                          display: 'block',
+                          mt: 1,
+                          fontSize: '11px',
+                          fontStyle: 'italic',
+                        }}
+                      >
+                        {upload.error}
+                      </Typography>
+                    )}
+                  </Box>
+                </ListItem>
+              ))}
+            </List>
+          </Collapse>
+        </Paper>
+      </Box>
+    </Fade>
   );
 };
-
-// 格式化文件大小
-function formatFileSize(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-}
 
 export default UploadProgressList;

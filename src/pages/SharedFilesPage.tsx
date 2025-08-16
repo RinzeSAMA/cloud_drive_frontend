@@ -14,6 +14,12 @@ import {
   CircularProgress,
   Chip,
   Divider,
+  Alert,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import ShareIcon from '@mui/icons-material/Share';
@@ -191,21 +197,11 @@ const SharedFilesPage: React.FC = () => {
         </Typography>
       </Box>
 
-      <Alert
-        severity="error"
-        sx={{ mb: 3 }}
-        onClose={() => setError(null)}
-      >
-        {error}
-      </Alert>
-
-      <Alert
-        severity="success"
-        sx={{ mb: 3 }}
-        onClose={() => setSuccess(null)}
-      >
-        {success}
-      </Alert>
+      <NotificationAlert
+        error={error}
+        success={success}
+        clearError={() => setError(null)}
+      />
 
       <Paper
         sx={{
@@ -303,7 +299,7 @@ const SharedFilesPage: React.FC = () => {
                             disabled={file.isExpired}
                             title="复制分享链接"
                           >
-                            <CopyIcon />
+                            <FileCopyIcon />
                           </IconButton>
                           <IconButton
                             onClick={() => handleConfirmOpen(file)}

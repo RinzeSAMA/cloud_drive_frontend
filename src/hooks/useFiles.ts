@@ -29,8 +29,8 @@ export function useFiles() {
   const [error, setError] = useState<string | null>(null);
   // 当前页码，初始为 0
   const [page, setPage] = useState(0);
-  // 每页显示的行数，初始为 10
-  const [rowsPerPage, setRowsPerPage] = useState(10);
+  // 每页显示的行数，初始为 20
+  const [rowsPerPage, setRowsPerPage] = useState(20);
   const [totalElements, setTotalElements] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
 
