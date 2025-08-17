@@ -11,22 +11,14 @@ import {
   CircularProgress,
   Avatar,
   Divider,
-  InputAdornment,
-  IconButton,
 } from '@mui/material';
-import {
-  LockOutlined as LockOutlinedIcon,
-  Person as PersonIcon,
-  Visibility as VisibilityIcon,
-  VisibilityOff as VisibilityOffIcon,
-} from '@mui/icons-material';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 
 const LoginPage: React.FC = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -66,19 +58,19 @@ const LoginPage: React.FC = () => {
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'center',
-        py: 4,
+        py: 8
       }}
     >
       <Container component="main" maxWidth="sm">
         <Paper 
-          elevation={1}
+          elevation={3} 
           sx={{ 
             p: 4, 
             display: 'flex', 
             flexDirection: 'column', 
             alignItems: 'center',
-            borderRadius: 2,
-            bgcolor: 'background.paper',
+            borderRadius: 3,
+            boxShadow: '0 8px 24px rgba(0,0,0,0.08)'
           }}
         >
           <Avatar 
@@ -86,46 +78,24 @@ const LoginPage: React.FC = () => {
               bgcolor: 'primary.main', 
               width: 56, 
               height: 56, 
-              mb: 3,
+              mb: 2,
+              boxShadow: '0 4px 12px rgba(74, 149, 175, 0.2)'
             }}
           >
-            <LockOutlinedIcon sx={{ fontSize: 28 }} />
+            <LockOutlinedIcon sx={{ fontSize: 30 }} />
           </Avatar>
           
           <Typography 
             component="h1" 
-            variant="h5" 
-            sx={{ 
-              mb: 1, 
-              color: 'text.primary',
-              fontWeight: 600,
-            }}
-          >
-            登录
-          </Typography>
-          
-          <Typography 
-            variant="body2" 
+            variant="h4" 
             sx={{ 
               mb: 4, 
-              color: 'text.secondary',
+              color: 'primary.dark',
+              fontWeight: 600
             }}
           >
-            登录您的云盘账户
+            云盘登录
           </Typography>
-
-          {error && (
-            <Alert 
-              severity="error" 
-              sx={{ 
-                width: '100%', 
-                mb: 3,
-                borderRadius: 1,
-              }}
-            >
-              {error}
-            </Alert>
-          )}
 
           <Box component="form" onSubmit={handleSubmit} sx={{ width: '100%' }}>
             <TextField
@@ -139,84 +109,56 @@ const LoginPage: React.FC = () => {
               autoFocus
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <PersonIcon sx={{ color: 'text.secondary', fontSize: 20 }} />
-                  </InputAdornment>
-                ),
-              }}
-              sx={{
-                mb: 2,
-                '& .MuiOutlinedInput-root': {
-                  borderRadius: 1,
-                },
-              }}
+              sx={{ mb: 2 }}
             />
-            
             <TextField
               margin="normal"
               required
               fullWidth
               name="password"
               label="密码"
-              type={showPassword ? 'text' : 'password'}
+              type="password"
               id="password"
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <LockOutlinedIcon sx={{ color: 'text.secondary', fontSize: 20 }} />
-                  </InputAdornment>
-                ),
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton
-                      aria-label="toggle password visibility"
-                      onClick={() => setShowPassword(!showPassword)}
-                      edge="end"
-                      size="small"
-                      sx={{ color: 'text.secondary' }}
-                    >
-                      {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              }}
-              sx={{
-                mb: 3,
-                '& .MuiOutlinedInput-root': {
-                  borderRadius: 1,
-                },
-              }}
+              sx={{ mb: 2 }}
             />
+            
+            {error && (
+              <Alert 
+                severity="error" 
+                sx={{ 
+                  mt: 2, 
+                  mb: 2,
+                  borderRadius: 2
+                }}
+              >
+                {error}
+              </Alert>
+            )}
             
             <Button
               type="submit"
               fullWidth
               variant="contained"
+              color="primary"
               disabled={loading}
-              sx={{
-                mb: 3,
-                py: 1.5,
-                borderRadius: 1,
-                fontSize: '16px',
-                fontWeight: 500,
-                textTransform: 'none',
+              sx={{ 
+                mt: 3, 
+                mb: 2,
+                py: 1.2,
+                fontSize: '1.05rem'
               }}
             >
-              {loading ? (
-                <CircularProgress size={20} color="inherit" />
-              ) : (
-                '登录'
-              )}
+              {loading ? <CircularProgress size={24} /> : '登录'}
             </Button>
-            
-            <Divider sx={{ mb: 3 }}>
+          </Box>
+
+          <Box sx={{ mt: 2, width: '100%' }}>
+            <Divider sx={{ my: 2 }}>
               <Typography variant="body2" color="text.secondary">
-                还没有账户？
+                或者
               </Typography>
             </Divider>
             
@@ -225,16 +167,14 @@ const LoginPage: React.FC = () => {
               to="/register"
               fullWidth
               variant="outlined"
-              sx={{
-                py: 1.5,
-                borderRadius: 1,
-                fontSize: '16px',
-                fontWeight: 500,
-                textTransform: 'none',
-              }}
+              sx={{ mt: 1, mb: 2 }}
             >
-              立即注册
+              注册新账号
             </Button>
+            
+            <Typography variant="body2" color="text.secondary" align="center" sx={{ mt: 2 }}>
+              测试账号: testuser / 123456
+            </Typography>
           </Box>
         </Paper>
       </Container>

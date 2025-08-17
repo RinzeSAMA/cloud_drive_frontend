@@ -1,7 +1,7 @@
 /**
- * 文件列表表格组件 - 百度网盘风格
+ * 文件列表表格组件
  */
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Table,
   TableBody,
@@ -16,17 +16,12 @@ import {
   Box,
   Typography,
   Checkbox,
-  Chip,
-  Tooltip,
 } from '@mui/material';
 import {
   Download as DownloadIcon,
   Delete as DeleteIcon,
   Edit as EditIcon,
   Share as ShareIcon,
-  Visibility as VisibilityIcon,
-  Folder as FolderIcon,
-  InsertDriveFile as FileIcon,
 } from '@mui/icons-material';
 import { FileInfo, PaginationState, PaginationHandlers } from '../types/file';
 import { formatFileSize, formatDate } from '../utils/formatters';
@@ -41,7 +36,7 @@ interface FileListTableProps {
   onRenameClick: (file: FileInfo) => void;
   onShareClick: (file: FileInfo) => void;
   onPreview?: (file: FileInfo) => void;
-  onEnterFolder?: (file: FileInfo) => void; // 新增：点击文件夹回调
+  onEnterFolder?: (file: FileInfo) => void;
   selectedFiles?: Set<number>;
   onSelectFile?: (fileId: number, checked: boolean) => void;
   isAllSelected?: boolean;
@@ -73,78 +68,53 @@ const FileListTable: React.FC<FileListTableProps> = ({
     handleRowsPerPageChange,
   } = pagination;
 
+  const [hoveredRow, setHoveredRow] = useState<number | null>(null);
+
   console.log('TablePagination参数', pagination.page, pagination.rowsPerPage, pagination.count);
 
   return (
-    <Box>
+    <Paper>
       <TableContainer>
         <Table sx={{ minWidth: 700 }}>
           <TableHead>
             <TableRow sx={{ 
+              height: 40,
               bgcolor: 'grey.100',
-              '& th': {
+              '& .MuiTableCell-head': {
                 borderBottom: '1px solid',
-                borderColor: 'grey.300',
-                fontWeight: 500,
+                borderColor: 'grey.200',
+                fontWeight: 600,
                 fontSize: '13px',
                 color: 'text.primary',
-                py: 1.5,
-                px: 2,
+                py: 1,
               }
             }}>
-              <TableCell padding="checkbox" sx={{ width: 50 }}>
+              <TableCell padding="checkbox">
                 {onSelectAll && (
                   <Checkbox
                     checked={!!isAllSelected}
                     indeterminate={!!isIndeterminate}
                     onChange={e => onSelectAll(e.target.checked)}
-                    sx={{
-                      color: 'grey.600',
-                      '&.Mui-checked': {
-                        color: 'primary.main',
-                      },
-                    }}
                   />
                 )}
               </TableCell>
-              <TableCell align="left" sx={{ width: '45%' }}>
-                文件名
-              </TableCell>
-              <TableCell align="left" sx={{ width: '25%' }}>
-                修改时间
-              </TableCell>
-              <TableCell align="left" sx={{ width: '15%' }}>
-                类型
-              </TableCell>
-              <TableCell align="left" sx={{ width: '15%' }}>
-                大小
-              </TableCell>
+              <TableCell align="left">文件名</TableCell>
+              <TableCell align="center">类型</TableCell>
+              <TableCell align="center">大小</TableCell>
+              <TableCell align="center">修改时间</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={5} align="center" sx={{ py: 8 }}>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-                    <CircularProgress size={32} />
-                    <Typography variant="body2" color="text.secondary">
-                      加载中...
-                    </Typography>
-                  </Box>
+                <TableCell colSpan={5} align="center">
+                  <CircularProgress />
                 </TableCell>
               </TableRow>
             ) : (Array.isArray(files) && files.length === 0) ? (
               <TableRow>
-                <TableCell colSpan={5} align="center" sx={{ py: 8 }}>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-                    <FolderIcon sx={{ fontSize: 48, color: 'grey.400' }} />
-                    <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 500 }}>
-                      暂无文件
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      点击上方按钮上传文件或创建文件夹
-                    </Typography>
-                  </Box>
+                <TableCell colSpan={5} align="center">
+                  暂无文件
                 </TableCell>
               </TableRow>
             ) : Array.isArray(files) ? (
@@ -157,123 +127,97 @@ const FileListTable: React.FC<FileListTableProps> = ({
                     height: 56,
                     '&:hover': {
                       bgcolor: 'grey.50',
-                      '& .file-actions': {
-                        opacity: 1,
-                      },
-                      '& .file-time': {
-                        opacity: 0,
-                      },
                     },
-                    transition: 'background-color 0.2s ease',
-                    '& td': {
+                    '& .MuiTableCell-root': {
                       borderBottom: '1px solid',
-                      borderColor: 'grey.200',
+                      borderColor: 'grey.100',
                       py: 1.5,
-                      px: 2,
                     }
                   }}
+                  onMouseEnter={() => setHoveredRow(file.id)}
+                  onMouseLeave={() => setHoveredRow(null)}
                 >
-                  <TableCell padding="checkbox" sx={{ width: 50 }}>
+                  <TableCell padding="checkbox">
                     {onSelectFile && (
                       <Checkbox
                         checked={selectedFiles?.has(file.id) || false}
                         onChange={e => onSelectFile(file.id, e.target.checked)}
-                        sx={{
-                          color: 'grey.600',
-                          '&.Mui-checked': {
-                            color: 'primary.main',
-                          },
-                        }}
                       />
                     )}
                   </TableCell>
-                  <TableCell align="left" sx={{ width: '45%' }}>
+                  <TableCell align="left">
                     <Box sx={{ display: "flex", alignItems: "center" }}>
-                      <Box sx={{ mr: 2, display: 'flex', alignItems: 'center' }}>
+                      <Box sx={{ mr: 1, display: 'flex', alignItems: 'center' }}>
                         {getFileIcon(file.originalFilename, file.isFolder, { 
                           fontSize: 'medium',
-                          color: file.isFolder ? '#FFB74D' : 'grey.600',
+                          sx: { 
+                            color: file.isFolder ? '#FFB74D' : 'grey.600',
+                            fontSize: '20px'
+                          }
                         })}
                       </Box>
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography 
-                          variant="body2" 
-                          component="div" 
-                          sx={{ 
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                            maxWidth: { xs: '120px', sm: '180px', md: '350px' },
-                            cursor: file.isFolder || !!onPreview ? 'pointer' : 'default',
-                            color: 'text.primary',
-                            fontWeight: 400,
-                            fontSize: '13px',
-                            '&:hover': {
-                              color: 'primary.main',
-                            },
-                            transition: 'color 0.2s ease',
-                          }}
-                          onClick={() => {
-                            if (file.isFolder && onEnterFolder) {
-                              onEnterFolder(file);
-                            } else if (!!onPreview && !file.isFolder) {
-                              onPreview && onPreview(file);
-                            }
-                          }}
-                        >
-                          {file.filename}
-                        </Typography>
-                      </Box>
+                      <Typography 
+                        variant="body2" 
+                        component="span" 
+                        sx={{ 
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                          maxWidth: { xs: '100px', sm: '150px', md: '200px' },
+                          display: 'inline-block',
+                          cursor: file.isFolder || !!onPreview ? 'pointer' : 'default',
+                          color: file.isFolder ? 'primary.main' : 'inherit',
+                          fontWeight: file.isFolder ? 600 : 400,
+                          fontSize: '13px'
+                        }}
+                        onClick={() => {
+                          if (file.isFolder && onEnterFolder) {
+                            onEnterFolder(file);
+                          } else if (!!onPreview && !file.isFolder) {
+                            onPreview && onPreview(file);
+                          }
+                        }}
+                      >
+                        {file.filename}
+                      </Typography>
                     </Box>
                   </TableCell>
-                  <TableCell align="left" sx={{ width: '25%', position: 'relative' }}>
-                    {/* 修改时间 - 悬停时隐藏 */}
-                    <Typography 
-                      className="file-time"
-                      variant="body2" 
-                      color="text.secondary" 
-                      sx={{ 
-                        fontSize: '13px',
-                        transition: 'opacity 0.2s ease',
-                      }}
-                    >
-                      {formatDate(file.createdAt)}
-                    </Typography>
-                    
-                    {/* 操作按钮 - 只在悬停时显示 */}
-                    <Box 
-                      className="file-actions"
-                      sx={{ 
-                        display: 'flex', 
-                        gap: 1, 
-                        opacity: 0,
-                        transition: 'opacity 0.2s ease',
-                        position: 'absolute',
-                        left: 0,
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                      }}
-                    >
-                      {!file.isFolder && (
-                        <Tooltip title="预览" placement="top">
-                          <IconButton
-                            size="small"
-                            onClick={() => onPreview && onPreview(file)}
-                            sx={{
-                              width: 24,
-                              height: 24,
-                              bgcolor: 'grey.200',
-                              '&:hover': {
-                                bgcolor: 'grey.300',
-                              },
-                            }}
-                          >
-                            <VisibilityIcon sx={{ fontSize: 14, color: 'grey.600' }} />
-                          </IconButton>
-                        </Tooltip>
-                      )}
+                  <TableCell align="center" sx={{ fontSize: '13px', color: 'text.secondary' }}>
+                    {file.isFolder ? '文件夹' : file.fileType || '未知'}
+                  </TableCell>
+                  <TableCell align="center" sx={{ fontSize: '13px', color: 'text.secondary' }}>
+                    {file.isFolder ? '-' : formatFileSize(file.fileSize)}
+                  </TableCell>
+                  <TableCell align="center" sx={{ position: 'relative' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {/* 修改时间 - 悬停时隐藏 */}
+                      <Typography 
+                        sx={{ 
+                          fontSize: '13px',
+                          color: 'text.secondary',
+                          opacity: hoveredRow === file.id ? 0 : 1,
+                          transition: 'opacity 0.2s ease',
+                          position: 'absolute',
+                          left: '50%',
+                          transform: 'translateX(-50%)'
+                        }}
+                      >
+                        {formatDate(file.createdAt)}
+                      </Typography>
                       
-                      <Tooltip title="下载" placement="top">
+                      {/* 操作按钮 - 悬停时显示 */}
+                      <Box 
+                        sx={{ 
+                          display: 'flex', 
+                          gap: 0.5,
+                          opacity: hoveredRow === file.id ? 1 : 0,
+                          visibility: hoveredRow === file.id ? 'visible' : 'hidden',
+                          transition: 'opacity 0.2s ease, visibility 0.2s ease',
+                          position: 'absolute',
+                          left: '50%',
+                          transform: 'translateX(-50%)'
+                        }}
+                      >
                         <IconButton
                           size="small"
                           onClick={() => onDownload(file)}
@@ -281,16 +225,14 @@ const FileListTable: React.FC<FileListTableProps> = ({
                             width: 24,
                             height: 24,
                             bgcolor: 'grey.200',
+                            color: 'grey.600',
                             '&:hover': {
                               bgcolor: 'grey.300',
                             },
                           }}
                         >
-                          <DownloadIcon sx={{ fontSize: 14, color: 'grey.600' }} />
+                          <DownloadIcon sx={{ fontSize: 14 }} />
                         </IconButton>
-                      </Tooltip>
-                      
-                      <Tooltip title="分享" placement="top">
                         <IconButton
                           size="small"
                           onClick={() => onShareClick(file)}
@@ -298,16 +240,29 @@ const FileListTable: React.FC<FileListTableProps> = ({
                             width: 24,
                             height: 24,
                             bgcolor: 'grey.200',
+                            color: 'grey.600',
                             '&:hover': {
                               bgcolor: 'grey.300',
                             },
                           }}
                         >
-                          <ShareIcon sx={{ fontSize: 14, color: 'grey.600' }} />
+                          <ShareIcon sx={{ fontSize: 14 }} />
                         </IconButton>
-                      </Tooltip>
-                      
-                      <Tooltip title="删除" placement="top">
+                        <IconButton
+                          size="small"
+                          onClick={() => onRenameClick(file)}
+                          sx={{
+                            width: 24,
+                            height: 24,
+                            bgcolor: 'grey.200',
+                            color: 'grey.600',
+                            '&:hover': {
+                              bgcolor: 'grey.300',
+                            },
+                          }}
+                        >
+                          <EditIcon sx={{ fontSize: 14 }} />
+                        </IconButton>
                         <IconButton
                           size="small"
                           onClick={() => onDeleteClick(file)}
@@ -315,64 +270,55 @@ const FileListTable: React.FC<FileListTableProps> = ({
                             width: 24,
                             height: 24,
                             bgcolor: 'grey.200',
+                            color: 'grey.600',
                             '&:hover': {
                               bgcolor: 'grey.300',
                             },
                           }}
                         >
-                          <DeleteIcon sx={{ fontSize: 14, color: 'grey.600' }} />
+                          <DeleteIcon sx={{ fontSize: 14 }} />
                         </IconButton>
-                      </Tooltip>
+                      </Box>
                     </Box>
-                  </TableCell>
-                  <TableCell align="left" sx={{ width: '15%' }}>
-                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: '13px' }}>
-                      {file.isFolder ? '文件夹' : (file.fileType || '未知')}
-                    </Typography>
-                  </TableCell>
-                  <TableCell align="left" sx={{ width: '15%' }}>
-                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: '13px' }}>
-                      {file.isFolder ? '-' : formatFileSize(file.fileSize)}
-                    </Typography>
                   </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
-                  <Typography variant="body2" color="text.secondary">
-                    数据加载中...
-                  </Typography>
+                <TableCell colSpan={5} align="center">
+                  数据加载中...
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
-        
-        {/* 简化的分页控件 */}
-        {count > 0 && (
-          <Box sx={{ 
-            borderTop: '1px solid', 
-            borderColor: 'grey.200',
-            bgcolor: 'grey.50',
-            py: 1,
-            px: 2,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}>
-            <Typography variant="body2" color="text.secondary" sx={{ fontSize: '12px' }}>
-              当前页 {files.length} 个文件
-            </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body2" color="text.secondary" sx={{ fontSize: '12px' }}>
-                {page + 1} {Math.ceil(count / rowsPerPage) > 1 ? `2 › 共${Math.ceil(count / rowsPerPage)}页` : ''}
-              </Typography>
-            </Box>
-          </Box>
-        )}
+        <TablePagination
+          rowsPerPageOptions={[20]}
+          component="div"
+          count={count}
+          rowsPerPage={rowsPerPage}
+          page={page}
+          onPageChange={handlePageChange}
+          onRowsPerPageChange={handleRowsPerPageChange}
+          labelDisplayedRows={({ from, to, count }) => `当前页 ${to - from + 1} 个文件`}
+          labelRowsPerPage=""
+          sx={{
+            '& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows': {
+              fontSize: '13px',
+              color: 'text.secondary',
+            },
+            '& .MuiTablePagination-actions': {
+              '& .MuiIconButton-root': {
+                color: 'text.secondary',
+                '&:hover': {
+                  bgcolor: 'grey.100',
+                },
+              },
+            },
+          }}
+        />
       </TableContainer>
-    </Box>
+    </Paper>
   );
 };
 
