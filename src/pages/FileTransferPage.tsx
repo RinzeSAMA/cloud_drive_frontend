@@ -555,23 +555,42 @@ const FileTransferPage: React.FC<FileTransferPageProps> = ({ parentId }) => {
   };
 
   return (
-    <Box sx={{ p: 3, maxWidth: 1200, mx: 'auto' }}>
-      <Paper sx={{ p: 3, borderRadius: 2 }}>
-        {/* 页面标题 */}
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <CloudUploadIcon sx={{ fontSize: 32, color: 'primary.main' }} />
-            <Typography variant="h5" sx={{ fontWeight: 600 }}>
-              文件传输中心
+    <Box sx={{ p: 0, width: '100%' }}>
+      <Paper
+        sx={{
+          p: 0,
+          borderRadius: 0,
+          boxShadow: 'none',
+          border: 'none',
+          display: 'flex',
+          flexDirection: 'column',
+          minHeight: '100vh'
+        }}
+      >
+        {/* 顶部工具栏 */}
+        <Box sx={{
+          bgcolor: 'background.paper',
+          borderBottom: '1px solid',
+          borderColor: 'grey.200',
+          px: 3,
+          py: 2,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between'
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <CloudUploadIcon sx={{ fontSize: 24, color: 'primary.main' }} />
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+              文件传输
             </Typography>
           </Box>
-          
-          <Box sx={{ display: 'flex', gap: 2 }}>
+
+          <Box sx={{ display: 'flex', gap: 1.5 }}>
             <Button
               variant="outlined"
               startIcon={<FolderOpenIcon />}
               onClick={openFolderDialog}
-              sx={{ borderRadius: 2 }}
+              sx={{ borderRadius: 1 }}
             >
               选择文件夹
             </Button>
@@ -579,7 +598,7 @@ const FileTransferPage: React.FC<FileTransferPageProps> = ({ parentId }) => {
               variant="outlined"
               startIcon={<FileUploadIcon />}
               onClick={() => fileInputRef.current?.click()}
-              sx={{ borderRadius: 2 }}
+              sx={{ borderRadius: 1 }}
             >
               选择文件
             </Button>
@@ -588,7 +607,7 @@ const FileTransferPage: React.FC<FileTransferPageProps> = ({ parentId }) => {
               startIcon={<UploadIcon />}
               onClick={startUploadFiles}
               disabled={!uploadFiles.some(file => file.status === 'preupload')}
-              sx={{ borderRadius: 2 }}
+              sx={{ borderRadius: 1 }}
             >
               开始上传
             </Button>
@@ -623,46 +642,32 @@ const FileTransferPage: React.FC<FileTransferPageProps> = ({ parentId }) => {
           }}
         />
 
-        {/* 统计信息 */}
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2, mb: 3 }}>
-          <Card sx={{ bgcolor: 'primary.light', color: 'white' }}>
-            <CardContent sx={{ p: 2 }}>
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                {uploadFiles.length}
-              </Typography>
-              <Typography variant="body2">总文件数</Typography>
-            </CardContent>
-          </Card>
-          <Card sx={{ bgcolor: 'success.light', color: 'white' }}>
-            <CardContent sx={{ p: 2 }}>
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                {uploadFiles.filter(f => f.status === 'success').length}
-              </Typography>
-              <Typography variant="body2">上传成功</Typography>
-            </CardContent>
-          </Card>
-          <Card sx={{ bgcolor: 'warning.light', color: 'white' }}>
-            <CardContent sx={{ p: 2 }}>
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                {uploadFiles.filter(f => f.status === 'uploading' || f.status === 'preupload').length}
-              </Typography>
-              <Typography variant="body2">等待上传</Typography>
-            </CardContent>
-          </Card>
-          <Card sx={{ bgcolor: 'error.light', color: 'white' }}>
-            <CardContent sx={{ p: 2 }}>
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                {uploadFiles.filter(f => f.status === 'error').length}
-              </Typography>
-              <Typography variant="body2">上传失败</Typography>
-            </CardContent>
-          </Card>
+        {/* 统计信息（简约描边卡片） */}
+        <Box sx={{ px: 3, py: 2 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 1.5 }}>
+            <Paper variant="outlined" sx={{ p: 2, borderRadius: 1.5 }}>
+              <Typography variant="body2" color="text.secondary">总文件数</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 600 }}>{uploadFiles.length}</Typography>
+            </Paper>
+            <Paper variant="outlined" sx={{ p: 2, borderRadius: 1.5 }}>
+              <Typography variant="body2" color="text.secondary">上传成功</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 600 }}>{uploadFiles.filter(f => f.status === 'success').length}</Typography>
+            </Paper>
+            <Paper variant="outlined" sx={{ p: 2, borderRadius: 1.5 }}>
+              <Typography variant="body2" color="text.secondary">进行中</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 600 }}>{uploadFiles.filter(f => f.status === 'uploading' || f.status === 'preupload').length}</Typography>
+            </Paper>
+            <Paper variant="outlined" sx={{ p: 2, borderRadius: 1.5 }}>
+              <Typography variant="body2" color="text.secondary">上传失败</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 600 }}>{uploadFiles.filter(f => f.status === 'error').length}</Typography>
+            </Paper>
+          </Box>
         </Box>
 
         {/* 文件列表 */}
         {uploadFiles.length > 0 && (
-          <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+          <Box sx={{ px: 3, pb: 3 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
               <Typography variant="h6" sx={{ fontWeight: 600 }}>
                 上传列表
               </Typography>
@@ -670,13 +675,13 @@ const FileTransferPage: React.FC<FileTransferPageProps> = ({ parentId }) => {
                 variant="outlined"
                 size="small"
                 onClick={clearCompletedUploads}
-                sx={{ borderRadius: 1 }}
+                sx={{ borderRadius: 1, height: 32 }}
               >
                 清空已完成
               </Button>
             </Box>
             
-            <List sx={{ bgcolor: 'background.paper', borderRadius: 2, border: '1px solid', borderColor: 'grey.200' }}>
+            <List sx={{ bgcolor: 'background.paper', borderRadius: 1.5, border: '1px solid', borderColor: 'grey.200' }}>
               {uploadFiles.map((file, index) => {
                 const statusConfig = getStatusConfig(file.status);
                 const progress = getFileProgress(file.uid);
