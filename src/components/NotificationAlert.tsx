@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Snackbar, Box, Typography } from '@mui/material';
+import { Alert, Snackbar, Box, Typography, Slide } from '@mui/material';
 import { createPortal } from 'react-dom';
 import {
   CheckCircle as SuccessIcon,
@@ -68,16 +68,7 @@ const NotificationAlert: React.FC<NotificationAlertProps> = ({
           right: 24,
         },
       }}
-      TransitionProps={{
-        enter: {
-          transform: 'translateX(100%)',
-          transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-        },
-        exit: {
-          transform: 'translateX(100%)',
-          transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-        },
-      }}
+      TransitionComponent={Slide}
     >
       <Alert
         onClose={clearError}

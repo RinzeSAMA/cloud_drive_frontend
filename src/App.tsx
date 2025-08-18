@@ -5,6 +5,7 @@ import FilesPage from './pages/FilesPage';
 import SharedFilesPage from './pages/SharedFilesPage';
 import ShareAccessPage from './pages/ShareAccessPage';
 import RecycleBinPage from './pages/RecycleBinPage';
+import FileTransferPage from './pages/FileTransferPage';
 import PrivateRoute from './components/PrivateRoute';
 import Layout from './components/Layout';
 import './App.css';
@@ -71,6 +72,16 @@ const AppContent = () => {
           <PrivateRoute>
             <Layout>
               <RecycleBinPage />
+            </Layout>
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="/transfer"
+        element={
+          <PrivateRoute>
+            <Layout>
+              <FileTransferPage />
             </Layout>
           </PrivateRoute>
         }

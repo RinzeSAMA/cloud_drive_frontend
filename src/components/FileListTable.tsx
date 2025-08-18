@@ -300,7 +300,7 @@ const FileListTable: React.FC<FileListTableProps> = ({
           page={page}
           onPageChange={handlePageChange}
           onRowsPerPageChange={handleRowsPerPageChange}
-          labelDisplayedRows={({ from, to, count }) => `当前页 ${to - from + 1} 个文件`}
+          labelDisplayedRows={({ from, to }) => `当前页 ${to - from + 1} 个文件`}
           labelRowsPerPage=""
           sx={{
             '& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows': {

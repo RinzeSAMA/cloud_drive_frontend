@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { FileInfo, FileListResponse } from "../types/file";
+import { FileInfo } from "../types/file";
 import {
   fetchFiles as fetchFilesApi,
   fetchFilesWithPagination as fetchFilesWithPaginationApi,

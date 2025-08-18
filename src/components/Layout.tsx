@@ -13,13 +13,13 @@ import {
   ListItemButton,
   Toolbar,
   Typography,
-  Divider,
-  useTheme,
+
+
   Avatar,
   Chip,
 } from '@mui/material';
 import {
-  Folder as FolderIcon,
+
   Share as ShareIcon,
   Logout as LogoutIcon,
   CloudCircle as CloudIcon,
@@ -27,6 +27,7 @@ import {
   Home as HomeIcon,
   Storage as StorageIcon,
   Person as PersonIcon,
+  CloudUpload as CloudUploadIcon,
 } from '@mui/icons-material';
 
 const drawerWidth = 220;
@@ -38,10 +39,11 @@ interface LayoutProps {
 const Layout: React.FC<LayoutProps> = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const theme = useTheme();
+
 
   const menuItems = [
     { text: '全部文件', icon: <HomeIcon />, path: '/files', color: '#2D7FF9' },
+    { text: '文件传输', icon: <CloudUploadIcon />, path: '/transfer', color: '#52C41A' },
     { text: '我的分享', icon: <ShareIcon />, path: '/shared', color: '#FF6B35' },
     { text: '回收站', icon: <DeleteIcon />, path: '/recycle-bin', color: '#FF4757' },
   ];

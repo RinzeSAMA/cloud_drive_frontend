@@ -6,7 +6,7 @@ import {
   IconButton, 
   List, 
   ListItem, 
-  ListItemText, 
+ 
   LinearProgress, 
   Collapse, 
   Badge,
@@ -22,8 +22,7 @@ import {
   CheckCircle as CheckCircleIcon,
   Error as ErrorIcon,
   FileUpload as FileUploadIcon,
-  Pause as PauseIcon,
-  PlayArrow as PlayIcon,
+
 } from '@mui/icons-material';
 
 export interface UploadItem {

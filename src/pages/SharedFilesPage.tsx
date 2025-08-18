@@ -13,8 +13,7 @@ import {
   Paper,
   CircularProgress,
   Chip,
-  Divider,
-  Alert,
+
   Dialog,
   DialogTitle,
   DialogContent,
@@ -25,9 +24,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import ShareIcon from '@mui/icons-material/Share';
 import FileCopyIcon from '@mui/icons-material/FileCopy';
 import { getSharedFiles as getSharedFilesApi, cancelShare as cancelShareApiHook } from '../services/fileApi';
-import ConfirmationDialog from '../components/ConfirmationDialog';
 import NotificationAlert from '../components/NotificationAlert';
-import { getFileIcon } from '../utils/fileIcons';
 import { handleUnauthorized } from '../utils/tokenManager';
 
 interface SharedFile {

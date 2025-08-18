@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { Box, Typography, Paper, Divider, Button, Breadcrumbs, Link, Stack, IconButton, Tooltip } from '@mui/material';
+import { Box, Typography, Paper, Button, Breadcrumbs, Link, IconButton, Tooltip } from '@mui/material';
 import FileListTable from '../components/FileListTable';
 import FileGrid from '../components/FileGrid';
 
@@ -11,11 +11,12 @@ import NotificationAlert from '../components/NotificationAlert';
 import UploadProgressList from '../components/UploadProgressList';
 import CreateFolderDialog from '../components/CreateFolderDialog';
 import { createFolder, buildFolderTree, uploadFolderTree } from '../services/fileApi';
+import * as fileTransferApi from '../services/fileTransferApi';
 import { useFiles } from '../hooks/useFiles';
 import { useDialog } from '../hooks/useDialog';
 import { useUploadProgress } from '../hooks/useUploadProgress';
 import { FileInfo } from '../types/file';
-import CloudUploadIcon from '@mui/icons-material/CloudUpload';
+
 import AddIcon from '@mui/icons-material/Add';
 import FilePreviewDialog from '../components/FilePreviewDialog';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -44,7 +45,7 @@ const FilesPage: React.FC = () => {
     setRowsPerPage,
     totalElements,
     fetchFilesWithPagination,
-    uploadFile,
+    // uploadFile,
     downloadFile,
     deleteFile,
     renameFile,
@@ -158,46 +159,59 @@ const FilesPage: React.FC = () => {
   } = useUploadProgress();
 
   const handleUploadWrapper = useCallback(async (file: File, parentId?: number) => {
-    // 创建上传任务并获取ID
     const uploadId = createUpload(file);
-    
     try {
-      // 调用上传API，传入进度回调函数和parentId
-      const response = await uploadFile(
-        file,
-        (progress: number) => updateProgress(uploadId, progress),
-        parentId
-      );
-      
-      if (response && response.code === 200) {
+      // 1) 计算 MD5 并检查是否已存在（秒传）
+      updateProgress(uploadId, 1);
+      const md5 = await fileTransferApi.calculateFileMD5(file);
+      const check = await fileTransferApi.checkFileByMd5(md5);
+      if (check.code === 200 && check.data?.url) {
+        updateProgress(uploadId, 100);
         completeUpload(uploadId);
-        const fileResponse = await fetchFilesWithPagination(currentFolder?.id);
-        if (fileResponse) {
-          // setPaginationState({ // 移除本地分页状态更新
-          //   totalElements: fileResponse.totalElements,
-          //   totalPages: fileResponse.totalPages,
-          //   currentPage: fileResponse.currentPage,
-          //   pageSize: fileResponse.pageSize
-          // });
-        }
+        await fetchFilesWithPagination(currentFolder?.id);
         showSuccess('文件上传成功');
         return true;
-      } else {
-        const errorMessage = response ? response.message : '上传失败';
-        failUpload(uploadId, errorMessage);
-        setError(errorMessage);
-        return false;
       }
-    } catch (err: unknown) {
-      let errorMessage = '上传失败';
-      if (err && typeof err === 'object' && 'message' in err) {
-        errorMessage = (err as { message?: string }).message || '上传失败';
+
+      // 2) 初始化分片
+      const chunks = fileTransferApi.createFileChunks(file, 5 * 1024 * 1024);
+      const init = await fileTransferApi.initMultipartUpload({
+        originFileName: file.name,
+        size: file.size,
+        chunkCount: chunks.length,
+        chunkSize: 5 * 1024 * 1024,
+        md5,
+        contentType: file.type
+      });
+      if (init.code !== 200 || !init.data) {
+        throw new Error(init.message || '初始化上传失败');
       }
+
+      const { urls } = init.data;
+      // 3) 上传分片并更新进度
+      for (let i = 0; i < chunks.length; i++) {
+        const ok = await fileTransferApi.uploadChunk(chunks[i], urls[i], file.type);
+        if (!ok) throw new Error(`分片上传失败: 第 ${i + 1}/${chunks.length} 片`);
+        const percent = Math.max(2, Math.round(((i + 1) / chunks.length) * 98));
+        updateProgress(uploadId, percent);
+      }
+
+      // 4) 合并
+      const merge = await fileTransferApi.mergeMultipartUpload(md5, parentId);
+      if (merge.code !== 200) throw new Error(merge.message || '合并文件失败');
+
+      updateProgress(uploadId, 100);
+      completeUpload(uploadId);
+      await fetchFilesWithPagination(currentFolder?.id);
+      showSuccess('文件上传成功');
+      return true;
+    } catch (err: any) {
+      const errorMessage = err?.message || '上传失败';
       failUpload(uploadId, errorMessage);
       setError(errorMessage);
       return false;
     }
-  }, [uploadFile, fetchFilesWithPagination, showSuccess, createUpload, updateProgress, completeUpload, failUpload, setError, currentFolder]);
+  }, [createUpload, updateProgress, completeUpload, failUpload, setError, fetchFilesWithPagination, currentFolder, showSuccess]);
   
   // 注意：我们已经在handleUploadWrapper中实现了上传完成后刷新文件列表的功能
 
@@ -389,7 +403,6 @@ const FilesPage: React.FC = () => {
                     const folderTree = buildFolderTree(files);
                     uploadFolderTree(folderTree, currentFolder?.id, handleUploadWrapper);
                   }}
-                  parentId={currentFolder?.id}
                 />
                 <Button
                   variant="outlined"

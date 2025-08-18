@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import {
   Box,
-  Grid,
+
   Typography,
   Checkbox,
   CircularProgress,
@@ -15,7 +15,6 @@ import {
   IconButton,
   Paper,
   Card,
-  CardContent,
 } from '@mui/material';
 import {
   Download as DownloadIcon,
@@ -24,7 +23,6 @@ import {
   Share as ShareIcon,
   Visibility as VisibilityIcon,
   Folder as FolderIcon,
-  MoreVert as MoreIcon,
 } from '@mui/icons-material';
 import { FileInfo } from '../types/file';
 import { formatFileSize, formatDate } from '../utils/formatters';
@@ -139,9 +137,9 @@ const FileGrid: React.FC<FileGridProps> = ({
 
   return (
     <>
-                    <Grid container spacing={1} sx={{ p: 0.5 }}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', md: 'repeat(4, 1fr)', lg: 'repeat(6, 1fr)' }, gap: 1, p: 0.5 }}>
          {files.map((file) => (
-           <Grid item xs={6} sm={4} md={3} lg={2} key={file.id} sx={{ minWidth: 0, width: '200px', flex: '0 0 200px' }}>
+           <Box key={file.id} sx={{ minWidth: 0, width: '200px', flex: '0 0 200px' }}>
                              <Card
                  sx={{
                    width: '100%',
@@ -199,7 +197,7 @@ const FileGrid: React.FC<FileGridProps> = ({
               <Box sx={{ mb: 1, mt: 2, flexShrink: 0 }}>
                 {getFileIcon(file.originalFilename, file.isFolder, { 
                   fontSize: 'large',
-                  color: file.isFolder ? '#FFB74D' : 'grey.600',
+                  sx: { color: file.isFolder ? '#FFB74D' : 'grey.600' },
                 })}
               </Box>
 
@@ -340,9 +338,9 @@ const FileGrid: React.FC<FileGridProps> = ({
                 </IconButton>
               </Box>
             </Card>
-          </Grid>
+          </Box>
         ))}
-      </Grid>
+      </Box>
 
       {/* 详细信息面板 - 悬停时显示 */}
       {hoveredFile && hoverPosition && (

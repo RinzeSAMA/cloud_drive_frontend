@@ -14,7 +14,7 @@ import {
 import { 
   Search as SearchIcon, 
   Clear as ClearIcon,
-  FilterList as FilterIcon,
+
 } from '@mui/icons-material';
 
 interface FileSearchBarProps {
