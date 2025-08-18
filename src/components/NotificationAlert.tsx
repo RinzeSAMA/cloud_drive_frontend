@@ -9,20 +9,26 @@ import {
 } from '@mui/icons-material';
 
 interface NotificationAlertProps {
-  error: string | null;
-  success: string | null;
+  // 兼容旧用法
+  error?: string | null;
+  success?: string | null;
   clearError: () => void;
+  // 新用法：直接传入类型与消息
+  type?: 'success' | 'error' | 'warning' | 'info';
+  message?: string | null;
 }
 
 const NotificationAlert: React.FC<NotificationAlertProps> = ({
   error,
   success,
   clearError,
+  type,
+  message,
 }) => {
-  // 只显示一个提示，优先显示error
-  const open = Boolean(error || success);
-  const message = error || success || '';
-  const severity = error ? 'error' : 'success';
+  // 兼容逻辑：若提供了 type/message，则优先使用；否则退回到 error/success
+  const severity = type || (error ? 'error' : 'success');
+  const text = (message ?? null) !== null ? (message as string) : (error || success || '');
+  const open = Boolean(text);
 
   const getIcon = (severity: string) => {
     switch (severity) {
@@ -72,7 +78,7 @@ const NotificationAlert: React.FC<NotificationAlertProps> = ({
     >
       <Alert
         onClose={clearError}
-        severity={severity as 'error' | 'success'}
+        severity={severity as 'error' | 'success' | 'warning' | 'info'}
         icon={getIcon(severity)}
         sx={{
           borderRadius: 3,
@@ -109,10 +115,10 @@ const NotificationAlert: React.FC<NotificationAlertProps> = ({
       >
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           <Typography variant="body2" sx={{ fontWeight: 600, color: 'white' }}>
-            {severity === 'success' ? '操作成功' : severity === 'error' ? '操作失败' : '提示信息'}
+            {severity === 'success' ? '操作成功' : severity === 'error' ? '操作失败' : severity === 'warning' ? '注意' : '提示信息'}
           </Typography>
           <Typography variant="body2" sx={{ color: 'white', opacity: 0.9 }}>
-            {message}
+            {text}
           </Typography>
         </Box>
       </Alert>

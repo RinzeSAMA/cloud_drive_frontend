@@ -19,7 +19,7 @@ import {
   Chip,
 } from '@mui/material';
 import {
-
+  
   Share as ShareIcon,
   Logout as LogoutIcon,
   CloudCircle as CloudIcon,
@@ -29,6 +29,8 @@ import {
   Person as PersonIcon,
   CloudUpload as CloudUploadIcon,
 } from '@mui/icons-material';
+import { Badge } from '@mui/material';
+import { subscribe } from '../utils/transferBus';
 
 const drawerWidth = 220;
 
@@ -52,6 +54,12 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     localStorage.removeItem('token');
     navigate('/login');
   };
+
+  const [transferCount, setTransferCount] = React.useState(0);
+  React.useEffect(() => {
+    const unsub = subscribe((count) => setTransferCount(count));
+    return unsub;
+  }, []);
 
   return (
     <Box sx={{ display: 'flex', bgcolor: 'background.default' }}>
@@ -185,7 +193,13 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                       mr: 1,
                     }}
                   >
-                    {item.icon}
+                    {item.text === '文件传输' ? (
+                      <Badge data-transfer-badge-target color="error" max={99} badgeContent={transferCount} sx={{ '& .MuiBadge-badge': { right: -2, top: 2 } }}>
+                        {item.icon}
+                      </Badge>
+                    ) : (
+                      item.icon
+                    )}
                   </ListItemIcon>
                   <ListItemText 
                     primary={item.text} 

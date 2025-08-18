@@ -10,7 +10,7 @@ import ShareDialog from '../components/ShareDialog';
 import NotificationAlert from '../components/NotificationAlert';
 import UploadProgressList from '../components/UploadProgressList';
 import CreateFolderDialog from '../components/CreateFolderDialog';
-import { createFolder, buildFolderTree, uploadFolderTree } from '../services/fileApi';
+import { createFolder, buildFolderTree, uploadFolderTree, downloadFileWithProgress } from '../services/fileApi';
 import * as fileTransferApi from '../services/fileTransferApi';
 import { useFiles } from '../hooks/useFiles';
 import { useDialog } from '../hooks/useDialog';
@@ -24,6 +24,7 @@ import ViewListIcon from '@mui/icons-material/ViewList';
 import ViewModuleIcon from '@mui/icons-material/ViewModule';
 
 import UploadSpeedDial from '../components/UploadSpeedDial';
+import { increment as incTransferCount, decrement as decTransferCount } from '../utils/transferBus';
 // 删除 useSearchParams, useNavigate 的引入
 import HomeIcon from '@mui/icons-material/Home';
 
@@ -46,7 +47,6 @@ const FilesPage: React.FC = () => {
     totalElements,
     fetchFilesWithPagination,
     // uploadFile,
-    downloadFile,
     deleteFile,
     renameFile,
     searchFiles,
@@ -160,6 +160,7 @@ const FilesPage: React.FC = () => {
 
   const handleUploadWrapper = useCallback(async (file: File, parentId?: number) => {
     const uploadId = createUpload(file);
+    incTransferCount(1);
     try {
       // 1) 计算 MD5 并检查是否已存在（秒传）
       updateProgress(uploadId, 1);
@@ -168,6 +169,7 @@ const FilesPage: React.FC = () => {
       if (check.code === 200 && check.data?.url) {
         updateProgress(uploadId, 100);
         completeUpload(uploadId);
+        decTransferCount(1);
         await fetchFilesWithPagination(currentFolder?.id);
         showSuccess('文件上传成功');
         return true;
@@ -202,12 +204,14 @@ const FilesPage: React.FC = () => {
 
       updateProgress(uploadId, 100);
       completeUpload(uploadId);
+      decTransferCount(1);
       await fetchFilesWithPagination(currentFolder?.id);
       showSuccess('文件上传成功');
       return true;
     } catch (err: any) {
       const errorMessage = err?.message || '上传失败';
       failUpload(uploadId, errorMessage);
+      decTransferCount(1);
       setError(errorMessage);
       return false;
     }
@@ -216,11 +220,25 @@ const FilesPage: React.FC = () => {
   // 注意：我们已经在handleUploadWrapper中实现了上传完成后刷新文件列表的功能
 
   const handleDownload = useCallback(async (file: FileInfo) => {
-    const success = await downloadFile(file);
-    if (success) {
-      showSuccess('文件下载成功');
+    // 新增到传输列表
+    const taskId = createUpload(new File([""], file.filename));
+    incTransferCount(1);
+    try {
+      const token = localStorage.getItem('token') || undefined;
+      const res = await downloadFileWithProgress(String(file.id), file.filename, (p) => updateProgress(taskId, p), token);
+      if (res.code === 200) {
+        completeUpload(taskId);
+        decTransferCount(1);
+        showSuccess('文件下载成功');
+      } else {
+        failUpload(taskId, res.message || '下载失败');
+        decTransferCount(1);
+      }
+    } catch (e: any) {
+      failUpload(taskId, e?.message || '下载失败');
+      decTransferCount(1);
     }
-  }, [downloadFile, showSuccess]);
+  }, [createUpload, updateProgress, completeUpload, failUpload, showSuccess]);
 
   const handlePreview = (file: FileInfo) => {
     setPreviewFile(file);

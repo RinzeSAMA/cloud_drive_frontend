@@ -186,17 +186,10 @@ export const downloadFile = async (
   token?: string
 ): Promise<any> => {
   try {
-    if (!token) {
-      return {
-        code: 401,
-        message: '未授权，请携带有效的用户令牌',
-        data: null
-      };
-    }
-
-    // 直接使用原生 fetch 以获取二进制 blob
-    const response = await fetch(`/api/files/${fileId}/content`, {
-      headers: { 'Authorization': token }
+    // 使用下载接口
+    const response = await fetch(`/api/files/download/${fileId}`, {
+      method: 'GET',
+      headers: { 'Authorization': token || '' }
     });
 
     if (!response.ok) {
@@ -228,6 +221,64 @@ export const downloadFile = async (
       message: error instanceof Error ? error.message : '下载文件时发生未知错误', 
       data: null 
     };
+  }
+};
+
+/**
+ * 下载文件（带进度）并保存到本地
+ */
+export const downloadFileWithProgress = async (
+  fileId: string,
+  filename: string,
+  onProgress: (progress: number) => void,
+  token?: string
+): Promise<ApiResponse<null>> => {
+  try {
+    const response = await fetch(`/api/files/download/${fileId}`, {
+      method: 'GET',
+      headers: { 'Authorization': token || '' }
+    });
+    if (!response.ok || !response.body) {
+      let errorMessage = `下载失败(${response.status})`;
+      try {
+        const errJson = await response.json();
+        errorMessage = errJson.message || errorMessage;
+      } catch {}
+      return { code: response.status, message: errorMessage, data: null };
+    }
+
+    const total = Number(response.headers.get('Content-Length') || 0);
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let received = 0;
+
+    onProgress(0);
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        chunks.push(value);
+        received += value.length;
+        if (total > 0) {
+          const percent = Math.max(1, Math.min(99, Math.round((received / total) * 100)));
+          onProgress(percent);
+        }
+      }
+    }
+
+    const blob = new Blob(chunks);
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+    onProgress(100);
+    return { code: 200, message: '文件下载成功', data: null };
+  } catch (error: any) {
+    return { code: 500, message: error?.message || '下载失败', data: null };
   }
 };
 

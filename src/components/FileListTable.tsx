@@ -17,12 +17,14 @@ import {
   Typography,
   Checkbox,
 } from '@mui/material';
-import {
+import { 
   Download as DownloadIcon,
   Delete as DeleteIcon,
   Edit as EditIcon,
   Share as ShareIcon,
 } from '@mui/icons-material';
+//
+import { increment as incTransferCount } from '../utils/transferBus';
 import { FileInfo, PaginationState, PaginationHandlers } from '../types/file';
 import { formatFileSize, formatDate } from '../utils/formatters';
 import { getFileIcon } from '../utils/fileIcons.tsx';
@@ -220,7 +222,35 @@ const FileListTable: React.FC<FileListTableProps> = ({
                       >
                         <IconButton
                           size="small"
-                          onClick={() => onDownload(file)}
+                          onClick={(e) => {
+                            // 飞行动画到侧边栏“文件传输”
+                            const start = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                            const target = document.querySelector('[data-transfer-badge-target]');
+                            if (target) {
+                              const end = (target as HTMLElement).getBoundingClientRect();
+                              const dot = document.createElement('div');
+                              dot.style.position = 'fixed';
+                              dot.style.left = `${start.left + start.width / 2}px`;
+                              dot.style.top = `${start.top + start.height / 2}px`;
+                              dot.style.width = '8px';
+                              dot.style.height = '8px';
+                              dot.style.borderRadius = '50%';
+                              dot.style.background = '#FF4757';
+                              dot.style.zIndex = '2000';
+                              document.body.appendChild(dot);
+                              const dx = end.left + 16 - (start.left + start.width / 2);
+                              const dy = end.top + 8 - (start.top + start.height / 2);
+                              dot.animate([
+                                { transform: 'translate(0,0)', opacity: 1 },
+                                { transform: `translate(${dx}px, ${dy}px)`, opacity: 0.2 }
+                              ], { duration: 500, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }).onfinish = () => {
+                                dot.remove();
+                              };
+                            }
+                            // 数量+1提前反馈
+                            incTransferCount(1);
+                            onDownload(file);
+                          }}
                           sx={{
                             width: 24,
                             height: 24,

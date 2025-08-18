@@ -60,8 +60,8 @@ export const uploadChunk = async (
       signal,
       body: chunk
     });
-    
-    return response.status === 200;
+    // 有些对象存储会返回 200/201/204 等 2xx，都视为成功
+    return response.ok;
   } catch (error) {
     if ((error as any)?.name === 'AbortError') {
       // 将中断错误抛给调用方，由调用方识别为“暂停”，不当作失败
