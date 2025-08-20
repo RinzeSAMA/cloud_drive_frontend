@@ -1084,12 +1084,14 @@ const FileTransferPage: React.FC<FileTransferPageProps> = ({ parentId }) => {
       // 继续后续分片
       setUploadFiles(prev => prev.map(file => file.uid === uid ? { ...file, status: 'uploading' as const, error: undefined } : file));
       setTimeout(persistNow, 0);
-      // 根据后端 check 决定从哪个分片续传；若已存在（DB有记录），直接标记成功
+      // 根据后端 check 决定从哪个分片续传；若已存在（DB有记录），直接清理并移除
       const check = await fileTransferApi.checkFileByMd5(uploadFile.md5);
       if (check && check.code === 200 && (check.data as any)?.url) {
-        setUploadFiles(prev => prev.map(file => file.uid === uid ? { ...file, status: 'success' as const, progress: 100, uploadedSize: uploadFile.size, error: undefined } : file));
+        // 文件已存在，立即清理并移除
+        await removeUploadTask(uploadFile.uid);
+        await removeUploadTasksByMd5(uploadFile.md5);
+        setUploadFiles(prev => prev.filter(file => file.uid !== uid));
         try { forgetFile(uid); } catch {}
-        Promise.resolve().then(() => removeUploadTask(uid)).catch(() => {});
         setTimeout(persistNow, 0);
         return;
       }
@@ -1152,10 +1154,12 @@ const FileTransferPage: React.FC<FileTransferPageProps> = ({ parentId }) => {
         try {
           const ensure = await fileTransferApi.checkFileByMd5(uploadFile.md5);
           if (ensure && ensure.code === 200 && (ensure.data as any)?.url) {
+            // 文件已存在，立即清理并移除
             pausedUidsRef.current.delete(uid);
-            setUploadFiles(prev => prev.map(file => file.uid === uid ? { ...file, status: 'success' as const, progress: 100, uploadedSize: uploadFile.size, error: undefined } : file));
+            await removeUploadTask(uploadFile.uid);
+            await removeUploadTasksByMd5(uploadFile.md5);
+            setUploadFiles(prev => prev.filter(file => file.uid !== uid));
             try { forgetFile(uid); } catch {}
-            Promise.resolve().then(() => removeUploadTask(uid)).catch(() => {});
             setTimeout(persistNow, 0);
             return;
           }
@@ -1183,10 +1187,12 @@ const FileTransferPage: React.FC<FileTransferPageProps> = ({ parentId }) => {
             : selectedParentId;
           const mergeResult = await fileTransferApi.mergeMultipartUpload(uploadFile.md5, mergeParentId);
           if (mergeResult.code === 200 || /success|成功/i.test(mergeResult.message || '')) {
+            // 合并成功，立即清理并移除
             pausedUidsRef.current.delete(uid);
-            setUploadFiles(prev => prev.map(file => file.uid === uid ? { ...file, status: 'success' as const, progress: 100, uploadedSize: uploadFile.size, error: undefined } : file));
+            await removeUploadTask(uploadFile.uid);
+            await removeUploadTasksByMd5(uploadFile.md5);
+            setUploadFiles(prev => prev.filter(file => file.uid !== uid));
             try { forgetFile(uid); } catch {}
-            Promise.resolve().then(() => removeUploadTask(uid)).catch(() => {});
             setTimeout(persistNow, 0);
           } else {
             throw new Error(mergeResult.message || '合并文件失败');
