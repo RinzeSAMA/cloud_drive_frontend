@@ -67,6 +67,12 @@ const getFileTypeName = (type: string): string => {
   return typeNames[type] || '未知类型';
 };
 
+const resolvePreviewUrl = (file: FileInfo): string => {
+  const candidate = (file as any)?.path as string | undefined;
+  if (candidate && /^https?:\/\//i.test(candidate)) return candidate;
+  return `/api/files/download/${file.id}`;
+};
+
 const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({ 
   open, 
   file, 
@@ -85,7 +91,7 @@ const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
       setError('');
 
       // 检查缓存
-      const cacheKey = `${file.id}_${file.filename}`;
+      const cacheKey = `${(file as any)?.path || file.id}_${file.filename}`;
       if (previewCache.has(cacheKey)) {
         setContent(previewCache.get(cacheKey)!);
         setLoading(false);
@@ -98,11 +104,8 @@ const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
         setLoading(false);
       } else if (type === 'text' || type === 'code') {
         // 文本和代码文件获取内容并缓存
-        fetch(`/api/files/download/${file.id}`, {
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`
-          }
-        })
+        const url = resolvePreviewUrl(file);
+        fetch(url)
         .then(response => {
           if (!response.ok) {
             throw new Error('获取文件内容失败');
@@ -134,11 +137,8 @@ const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
 
   const handleOpenInNewTab = () => {
     if (file) {
-      const token = localStorage.getItem('token');
-      if (token) {
-        const fileUrl = `/api/files/download/${file.id}`;
-        window.open(fileUrl, '_blank');
-      }
+      const url = resolvePreviewUrl(file);
+      window.open(url, '_blank');
     }
   };
 
@@ -164,7 +164,7 @@ const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
         return (
           <Box sx={{ textAlign: 'center' }}>
             <img 
-              src={`/api/files/download/${file?.id}`}
+              src={file ? resolvePreviewUrl(file) : ''}
               alt={file?.filename}
               style={{ 
                 maxWidth: '100%', 
@@ -199,7 +199,7 @@ const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
             <video 
               controls 
               style={{ maxWidth: '100%', maxHeight: '400px' }}
-              src={`/api/files/download/${file?.id}`}
+              src={file ? resolvePreviewUrl(file) : ''}
             >
               您的浏览器不支持视频播放
             </video>
@@ -209,7 +209,7 @@ const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
       case 'audio':
         return (
           <Box sx={{ textAlign: 'center' }}>
-            <audio controls style={{ width: '100%' }} src={`/api/files/download/${file?.id}`}>
+            <audio controls style={{ width: '100%' }} src={file ? resolvePreviewUrl(file) : ''}>
               您的浏览器不支持音频播放
             </audio>
           </Box>
@@ -219,7 +219,7 @@ const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
         return (
           <Box sx={{ textAlign: 'center' }}>
             <iframe
-              src={`/api/files/download/${file?.id}`}
+              src={file ? resolvePreviewUrl(file) : ''}
               style={{ 
                 width: '100%', 
                 height: '400px', 
