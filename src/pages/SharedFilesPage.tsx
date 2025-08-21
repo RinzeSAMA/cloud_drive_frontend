@@ -30,8 +30,8 @@ import { handleUnauthorized } from '../utils/tokenManager';
 interface SharedFile {
   shareCode: string;
   expireTime: string;
-  hasPassword: boolean;
-  password?: string;
+  hasPassword?: boolean | null;
+  password?: string | null;
   fileId: number;
   filename: string;
   fileSize: number;
@@ -146,7 +146,8 @@ const SharedFilesPage: React.FC = () => {
   const handleCopy = (file: SharedFile) => {
     const shareCode = encodeURIComponent(file.shareCode);
     const base = `${window.location.origin}/share/${shareCode}`;
-    const pwdPart = file.hasPassword && file.password ? ` 密码: ${file.password}` : '';
+    const hasPwd = (file.hasPassword === true) || !!file.password;
+    const pwdPart = hasPwd && file.password ? ` 密码: ${file.password}` : '';
     const text = `链接: ${base}${pwdPart}`;
     navigator.clipboard.writeText(text)
       .then(() => {
@@ -278,15 +279,27 @@ const SharedFilesPage: React.FC = () => {
                         {formatDate(file.expireTime)}
                       </TableCell>
                       <TableCell align="center">
-                        <Chip
-                          label={file.hasPassword ? "有密码" : "无密码"}
-                          color={file.isExpired ? "default" : (file.hasPassword ? "primary" : "default")}
-                          size="small"
-                          sx={{
-                            fontWeight: 500,
-                            opacity: file.isExpired ? 0.6 : 1
-                          }}
-                        />
+                        {((file.hasPassword === true) || !!file.password) ? (
+                          <Chip
+                            label={file.password || '有密码'}
+                            color={file.isExpired ? 'default' : 'primary'}
+                            size="small"
+                            sx={{
+                              fontWeight: 500,
+                              opacity: file.isExpired ? 0.6 : 1
+                            }}
+                          />
+                        ) : (
+                          <Chip
+                            label="无密码"
+                            color="default"
+                            size="small"
+                            sx={{
+                              fontWeight: 500,
+                              opacity: file.isExpired ? 0.6 : 1
+                            }}
+                          />
+                        )}
                       </TableCell>
                       <TableCell align="right">
                         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>

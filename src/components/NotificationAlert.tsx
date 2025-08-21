@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Snackbar, Box, Typography, Slide } from '@mui/material';
 import { createPortal } from 'react-dom';
 import {
@@ -29,6 +29,18 @@ const NotificationAlert: React.FC<NotificationAlertProps> = ({
   const severity = type || (error ? 'error' : 'success');
   const text = (message ?? null) !== null ? (message as string) : (error || success || '');
   const open = Boolean(text);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    setVisible(open);
+  }, [open]);
+
+  const handleClose = () => {
+    setVisible(false);
+    try {
+      clearError && clearError();
+    } catch {}
+  };
 
   const getIcon = (severity: string) => {
     switch (severity) {
@@ -63,9 +75,9 @@ const NotificationAlert: React.FC<NotificationAlertProps> = ({
   // 用Portal将Snackbar渲染到body下，保证全局层级
   return createPortal(
     <Snackbar
-      open={open}
-      autoHideDuration={4000}
-      onClose={clearError}
+      open={visible}
+      autoHideDuration={5000}
+      onClose={handleClose}
       anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
       sx={{ 
         zIndex: 1400,
@@ -77,7 +89,7 @@ const NotificationAlert: React.FC<NotificationAlertProps> = ({
       TransitionComponent={Slide}
     >
       <Alert
-        onClose={clearError}
+        onClose={handleClose}
         severity={severity as 'error' | 'success' | 'warning' | 'info'}
         icon={getIcon(severity)}
         sx={{

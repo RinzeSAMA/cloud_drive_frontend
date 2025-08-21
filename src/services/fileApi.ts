@@ -186,33 +186,37 @@ export const downloadFile = async (
   token?: string
 ): Promise<any> => {
   try {
-    // 使用下载接口
-    const response = await fetch(`/api/files/download/${fileId}`, {
+    // 先从后端获取预下载直链
+    const preRes = await fetch(`/api/files/preDownload/${fileId}`, {
       method: 'GET',
       headers: { 'Authorization': token || '' }
     });
-
-    if (!response.ok) {
-      // 返回错误 JSON
-      const errJson = await response.json();
-      return { code: errJson.code || response.status, message: errJson.message, data: null };
+    if (!preRes.ok) {
+      let errorMessage = `获取直链失败(${preRes.status})`;
+      try {
+        const errJson = await preRes.json();
+        errorMessage = errJson.message || errorMessage;
+      } catch {}
+      return { code: preRes.status, message: errorMessage, data: null };
+    }
+    const preJson = await preRes.json();
+    const url: string = (preJson?.data && (preJson.data.url || preJson.data)) || preJson?.url || preJson;
+    if (!url || typeof url !== 'string') {
+      return { code: 500, message: '预下载接口未返回有效直链', data: null };
     }
 
-    const blob = await response.blob();
-    const downloadUrl = window.URL.createObjectURL(blob);
-    
-    const link = document.createElement('a');
-    link.href = downloadUrl;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(downloadUrl); // 及时释放资源
-    
-    return { 
-      code: 200, 
-      message: '文件下载成功', 
-      data: null // 下载操作通常不返回data 
+    // 直接打开直链进行下载（由对象存储返回Content-Disposition）
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    return {
+      code: 200,
+      message: '开始下载',
+      data: null
     };
   } catch (error) {
     console.error('下载文件时出错:', error);
@@ -234,17 +238,41 @@ export const downloadFileWithProgress = async (
   token?: string
 ): Promise<ApiResponse<null>> => {
   try {
-    const response = await fetch(`/api/files/download/${fileId}`, {
+    // 先获取直链
+    const preRes = await fetch(`/api/files/preDownload/${fileId}`, {
       method: 'GET',
       headers: { 'Authorization': token || '' }
     });
-    if (!response.ok || !response.body) {
-      let errorMessage = `下载失败(${response.status})`;
+    if (!preRes.ok) {
+      let errorMessage = `获取直链失败(${preRes.status})`;
       try {
-        const errJson = await response.json();
+        const errJson = await preRes.json();
         errorMessage = errJson.message || errorMessage;
       } catch {}
+      return { code: preRes.status, message: errorMessage, data: null };
+    }
+    const preJson = await preRes.json();
+    const presignedUrl: string = (preJson?.data && (preJson.data.url || preJson.data)) || preJson?.url || preJson;
+    if (!presignedUrl || typeof presignedUrl !== 'string') {
+      return { code: 500, message: '预下载接口未返回有效直链', data: null };
+    }
+
+    // 使用 fetch 流式下载直链
+    const response = await fetch(presignedUrl, { method: 'GET' });
+    if (!response.ok) {
+      let errorMessage = `下载失败(${response.status})`;
       return { code: response.status, message: errorMessage, data: null };
+    }
+    if (!response.body) {
+      // 无法流式读取（可能跨域限制），降级直接跳转下载
+      const a = document.createElement('a');
+      a.href = presignedUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      onProgress(100);
+      return { code: 200, message: '开始下载', data: null };
     }
 
     const total = Number(response.headers.get('Content-Length') || 0);
@@ -401,31 +429,72 @@ export const downloadSharedFile = async (
     if (!token) {
       return { code: 401, message: '未授权，请携带有效的访问令牌', data: null };
     }
-    const response = await fetch(`/api/shares/${shareCode}/content`, {
+    // 调用后端直链预下载接口（后端已改为返回直链URL）
+    const preRes = await fetch(`/api/shares/${shareCode}/preDownload`, {
       method: 'GET',
       headers: { 'Authorization': token }
     });
-    if (!response.ok) {
-      // 解析错误JSON
-      let errorMessage: string;
+    if (!preRes.ok) {
+      let errorMessage = `获取直链失败(${preRes.status})`;
       try {
-        const errJson = await response.json();
-        errorMessage = errJson.message;
-      } catch {
-        errorMessage = `下载失败(${response.status})`;
-      }
-      return { code: response.status, message: errorMessage, data: null };
+        const ct = preRes.headers.get('Content-Type') || '';
+        if (ct.includes('application/json')) {
+          const errJson = await preRes.json();
+          errorMessage = errJson.message || errorMessage;
+        } else {
+          const text = await preRes.text();
+          if (text) errorMessage = text;
+        }
+      } catch {}
+      return { code: preRes.status, message: errorMessage, data: null };
     }
-    const blob = await response.blob();
-    const url = window.URL.createObjectURL(blob);
+    // 兼容 JSON 或 纯文本直链
+    const ct = preRes.headers.get('Content-Type') || '';
+    let url: string | null = null;
+    if (ct.includes('application/json')) {
+      const preJson = await preRes.json();
+      url = (preJson?.data && (preJson.data.url || preJson.data)) || preJson?.url || null;
+    } else {
+      const text = await preRes.text();
+      url = (text || '').trim().replace(/^"|"$/g, '');
+    }
+    if (!url || typeof url !== 'string') {
+      return { code: 500, message: '预下载接口未返回有效直链', data: null };
+    }
+
+    // 同源相对路径优先用 Blob 下载，避免被前端路由接管
+    const isRelative = typeof url === 'string' && /^\//.test(url);
+    if (isRelative) {
+      try {
+        const resp = await fetch(url, { method: 'GET' });
+        if (!resp.ok) {
+          return { code: resp.status, message: `下载失败(${resp.status})`, data: null };
+        }
+        const blob = await resp.blob();
+        const objectUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objectUrl;
+        a.download = originalFilename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(objectUrl);
+        return { code: 200, message: '开始下载', data: null };
+      } catch (e: any) {
+        return { code: 500, message: e?.message || '下载失败', data: null };
+      }
+    }
+
+    // 跨域直链：新标签打开，浏览器下载管理器接手（需要服务端 Content-Disposition: attachment）
     const a = document.createElement('a');
     a.href = url;
-    a.download = originalFilename;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.download = originalFilename; // 尽力提示文件名，跨域可能被忽略
     document.body.appendChild(a);
     a.click();
     a.remove();
-    window.URL.revokeObjectURL(url);
-    return { code: 200, message: '文件下载成功', data: null };
+    return { code: 200, message: '开始下载', data: null };
   } catch (error: any) {
     console.error('downloadSharedFile网络错误:', error);
     return { code: 500, message: error.message || '下载失败，网络连接错误', data: null };
