@@ -29,16 +29,25 @@ export interface UploadItem {
   id: string;
   file: File;
   progress: number;
-  status: 'uploading' | 'completed' | 'error';
+  status: 'uploading' | 'completed' | 'error' | 'paused';
   error?: string;
 }
 
 interface UploadProgressListProps {
   uploads: UploadItem[];
   onRemove: (id: string) => void;
+  onPause?: (id: string) => void;
+  onResume?: (id: string) => void;
+  compact?: boolean;
 }
 
-const UploadProgressList: React.FC<UploadProgressListProps> = ({ uploads, onRemove }) => {
+const UploadProgressList: React.FC<UploadProgressListProps> = ({ 
+  uploads, 
+  onRemove, 
+  onPause, 
+  onResume, 
+  compact = false 
+}) => {
   const [open, setOpen] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
   
@@ -66,6 +75,8 @@ const UploadProgressList: React.FC<UploadProgressListProps> = ({ uploads, onRemo
         return 'error';
       case 'uploading':
         return 'primary';
+      case 'paused':
+        return 'warning';
       default:
         return 'default';
     }
@@ -79,6 +90,8 @@ const UploadProgressList: React.FC<UploadProgressListProps> = ({ uploads, onRemo
         return <ErrorIcon sx={{ fontSize: 16, color: 'error.main' }} />;
       case 'uploading':
         return <FileUploadIcon sx={{ fontSize: 16, color: 'primary.main' }} />;
+      case 'paused':
+        return <FileUploadIcon sx={{ fontSize: 16, color: 'warning.main' }} />;
       default:
         return <FileUploadIcon sx={{ fontSize: 16 }} />;
     }
@@ -88,15 +101,15 @@ const UploadProgressList: React.FC<UploadProgressListProps> = ({ uploads, onRemo
     <Fade in={uploads.length > 0} timeout={300}>
       <Box
         sx={{
-          position: 'fixed',
-          bottom: 80,
-          right: 24,
-          width: isHovered || open ? 360 : 'auto',
-          zIndex: 1000,
+          position: compact ? 'static' : 'fixed',
+          bottom: compact ? 'auto' : 80,
+          right: compact ? 'auto' : 24,
+          width: compact ? '100%' : (isHovered || open ? 360 : 'auto'),
+          zIndex: compact ? 'auto' : 1000,
           transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
         }}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
+        onMouseEnter={compact ? undefined : () => setIsHovered(true)}
+        onMouseLeave={compact ? undefined : () => setIsHovered(false)}
       >
         <Paper
           elevation={8}
@@ -114,12 +127,14 @@ const UploadProgressList: React.FC<UploadProgressListProps> = ({ uploads, onRemo
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              p: 2,
-              background: 'linear-gradient(135deg, #2D7FF9 0%, #70a1ff 100%)',
-              color: 'white',
-              cursor: 'pointer',
+              p: compact ? 1.5 : 2,
+              background: compact ? 'transparent' : 'linear-gradient(135deg, #2D7FF9 0%, #70a1ff 100%)',
+              color: compact ? 'text.primary' : 'white',
+              cursor: compact ? 'default' : 'pointer',
+              borderBottom: compact ? '1px solid' : 'none',
+              borderColor: compact ? 'grey.200' : 'transparent',
             }}
-            onClick={() => setOpen(!open)}
+            onClick={compact ? undefined : () => setOpen(!open)}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Badge
@@ -136,7 +151,7 @@ const UploadProgressList: React.FC<UploadProgressListProps> = ({ uploads, onRemo
                 <UploadIcon sx={{ fontSize: 20 }} />
               </Badge>
               <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                文件上传
+                {compact ? '传输列表' : '文件上传'}
               </Typography>
               <Box sx={{ display: 'flex', gap: 0.5, ml: 1 }}>
                 {completedUploads > 0 && (
@@ -168,13 +183,15 @@ const UploadProgressList: React.FC<UploadProgressListProps> = ({ uploads, onRemo
               </Box>
             </Box>
             
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              {open ? (
-                <ExpandLessIcon sx={{ fontSize: 20 }} />
-              ) : (
-                <ExpandMoreIcon sx={{ fontSize: 20 }} />
-              )}
-            </Box>
+            {!compact && (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                {open ? (
+                  <ExpandLessIcon sx={{ fontSize: 20 }} />
+                ) : (
+                  <ExpandMoreIcon sx={{ fontSize: 20 }} />
+                )}
+              </Box>
+            )}
           </Box>
 
           {/* 上传列表 */}
@@ -214,8 +231,11 @@ const UploadProgressList: React.FC<UploadProgressListProps> = ({ uploads, onRemo
                       
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         <Chip
-                          label={upload.status === 'uploading' ? '上传中' : 
-                                 upload.status === 'completed' ? '已完成' : '失败'}
+                          label={
+                            upload.status === 'uploading' ? '上传中' : 
+                            upload.status === 'completed' ? '已完成' : 
+                            upload.status === 'paused' ? '已暂停' : '失败'
+                          }
                           size="small"
                           color={getStatusColor(upload.status) as any}
                           variant="outlined"
@@ -225,6 +245,47 @@ const UploadProgressList: React.FC<UploadProgressListProps> = ({ uploads, onRemo
                             fontWeight: 500,
                           }}
                         />
+                        
+                        {/* 暂停/恢复按钮 */}
+                        {(upload.status === 'uploading' || upload.status === 'paused') && onPause && onResume && (
+                          <Tooltip title={upload.status === 'uploading' ? '暂停' : '恢复'}>
+                            <IconButton
+                              size="small"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (upload.status === 'uploading') {
+                                  onPause(upload.id);
+                                } else {
+                                  onResume(upload.id);
+                                }
+                              }}
+                              sx={{
+                                color: 'text.secondary',
+                                '&:hover': {
+                                  color: 'primary.main',
+                                  bgcolor: 'primary.light',
+                                },
+                              }}
+                            >
+                              {upload.status === 'uploading' ? (
+                                <Box sx={{ width: 16, height: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                  <Box sx={{ width: 2, height: 8, bgcolor: 'currentColor', mx: 0.5 }} />
+                                  <Box sx={{ width: 2, height: 8, bgcolor: 'currentColor', mx: 0.5 }} />
+                                </Box>
+                              ) : (
+                                <Box sx={{ width: 16, height: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                  <Box sx={{ 
+                                    width: 0, 
+                                    height: 0, 
+                                    borderTop: '4px solid transparent',
+                                    borderBottom: '4px solid transparent',
+                                    borderLeft: '6px solid currentColor',
+                                  }} />
+                                </Box>
+                              )}
+                            </IconButton>
+                          </Tooltip>
+                        )}
                         <Tooltip title="移除">
                           <IconButton
                             size="small"
@@ -247,11 +308,11 @@ const UploadProgressList: React.FC<UploadProgressListProps> = ({ uploads, onRemo
                     </Box>
 
                     {/* 进度条 */}
-                    {upload.status === 'uploading' && (
+                    {(upload.status === 'uploading' || upload.status === 'paused') && (
                       <Box sx={{ width: '100%' }}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
                           <Typography variant="caption" color="text.secondary">
-                            上传进度
+                            {upload.status === 'uploading' ? '上传进度' : '暂停进度'}
                           </Typography>
                           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
                             {upload.progress}%
@@ -266,7 +327,9 @@ const UploadProgressList: React.FC<UploadProgressListProps> = ({ uploads, onRemo
                             bgcolor: 'grey.200',
                             '& .MuiLinearProgress-bar': {
                               borderRadius: 3,
-                              background: 'linear-gradient(90deg, #2D7FF9 0%, #70a1ff 100%)',
+                              background: upload.status === 'uploading' 
+                                ? 'linear-gradient(90deg, #2D7FF9 0%, #70a1ff 100%)'
+                                : 'linear-gradient(90deg, #FF9500 0%, #FFB74D 100%)',
                             },
                           }}
                         />

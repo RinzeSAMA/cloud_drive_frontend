@@ -13,6 +13,7 @@ import { useEffect } from 'react';
 import { ThemeProvider, CssBaseline } from '@mui/material';
 import theme from './theme';
 import { startTokenValidation } from './utils/tokenManager';
+import { TransferProvider } from './contexts/TransferContext';
 
 // 将路由内容移到 AppContent 组件中
 const AppContent = () => {
@@ -97,9 +98,11 @@ const App = () => {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <BrowserRouter>
-        <AppContent />
-      </BrowserRouter>
+      <TransferProvider>
+        <BrowserRouter>
+          <AppContent />
+        </BrowserRouter>
+      </TransferProvider>
     </ThemeProvider>
   );
 };

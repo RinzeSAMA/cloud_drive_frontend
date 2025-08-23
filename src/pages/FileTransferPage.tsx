@@ -41,39 +41,13 @@ import { calculateFileMD5, createFileChunks } from '../services/fileTransferApi'
 import NotificationAlert from '../components/NotificationAlert';
 import { loadUploadTasks, saveUploadTasks, removeUploadTask, clearCompletedUploadTasks, PersistedUploadTask, removeUploadTasksByMd5 } from '../utils/transferUploadStore';
 import { rememberFile, recallFile, forgetFile } from '../utils/uploadMemory';
+import { useTransferContext, UploadFileInfo } from '../contexts/TransferContext';
 
 interface FileTransferPageProps {
   parentId?: number;
 }
 
-interface UploadFileInfo {
-  uid: string;
-  name: string;
-  size: number;
-  unitSize: string;
-  md5: string;
-  md5Progress: number;
-  progress: number;
-  file: File;
-  chunkCount: number;
-  chunkFileList: Blob[];
-  urls?: string[];
-  uploadId?: string;
-  currentChunkIndex: number;
-  uploadedSize: number;
-  // 本地相对路径（用于文件夹上传时保留层级）
-  relativePath?: string;
-  // 目标父目录（合并时需要传）
-  targetParentId?: number;
-  // 该文件最终的 parentId（按本地层级映射后得到）
-  parentId?: number;
-  // File System Access API 句柄
-  fileHandle?: any;
-  status: 'preparation' | 'preupload' | 'uploading' | 'success' | 'error' | 'paused';
-  error?: string;
-  // 防止重复启动
-  __started__?: boolean;
-}
+
 
 interface FolderInfo {
   id: number;
@@ -91,7 +65,7 @@ interface BreadcrumbItem {
 const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB
 
 const FileTransferPage: React.FC<FileTransferPageProps> = ({ parentId }) => {
-  const [uploadFiles, setUploadFiles] = useState<UploadFileInfo[]>([]);
+  const { uploadFiles, setUploadFiles } = useTransferContext();
   const [selectedParentId, setSelectedParentId] = useState<number | undefined>(parentId);
   const [showFolderDialog, setShowFolderDialog] = useState(false);
   const [folders, setFolders] = useState<FolderInfo[]>([]);
@@ -313,6 +287,35 @@ const FileTransferPage: React.FC<FileTransferPageProps> = ({ parentId }) => {
       setTimeout(() => startUploadFiles(), 0);
     }
   }, [uploadFiles, selectedParentId]);
+
+  // 监听状态变化：当任务状态发生变化时，同步处理
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    
+    uploadFiles.forEach(file => {
+      if (file.status === 'uploading' && file.__started__) {
+        // 检查是否是从暂停状态恢复的
+        const wasPaused = pausedUidsRef.current.has(file.uid);
+        if (wasPaused) {
+          pausedUidsRef.current.delete(file.uid);
+          // 触发恢复逻辑
+          setTimeout(() => resumeUploadFile(file.uid), 0);
+        }
+      } else if (file.status === 'paused') {
+        // 检查是否是从上传中状态暂停的
+        if (!pausedUidsRef.current.has(file.uid)) {
+          pausedUidsRef.current.add(file.uid);
+          // 中止当前上传
+          const controller = uploadControllersRef.current.get(file.uid);
+          if (controller) {
+            controller.abort();
+            uploadControllersRef.current.delete(file.uid);
+          }
+          console.log(`任务 ${file.uid} 被顶部导航栏暂停`);
+        }
+      }
+    });
+  }, [uploadFiles]);
 
   // 获取文件夹列表
   const fetchFolders = async (parentId: number = 0) => {

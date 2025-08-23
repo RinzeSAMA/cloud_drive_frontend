@@ -71,7 +71,6 @@ export function useFiles() {
       const targetSize = pageSize !== undefined ? pageSize : rowsPerPage;
       
       const response = await fetchFilesWithPaginationApi(parentId, targetPage, targetSize);
-      console.log('接口返回分页数据', response);
       
       setFiles(Array.isArray(response.files) ? response.files : []);
       // 响应时 currentPage-1，保证前端page从0开始
@@ -80,7 +79,6 @@ export function useFiles() {
       setTotalElements(response.totalElements || 0);
       setTotalPages(response.totalPages || 0);
       setError(null);
-      console.log('设置分页状态', response.currentPage, response.pageSize, response.totalElements);
       
       return response; // 返回分页信息
     } catch (err: any) {

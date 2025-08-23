@@ -13,11 +13,10 @@ import {
   ListItemButton,
   Toolbar,
   Typography,
-
-
   Avatar,
   Chip,
 } from '@mui/material';
+import TopNavBar from './TopNavBar';
 import {
 
   Share as ShareIcon,
@@ -55,6 +54,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
   return (
     <Box sx={{ display: 'flex', bgcolor: 'background.default' }}>
+      {/* 顶部导航栏 */}
+      <TopNavBar />
       <Drawer
         variant="permanent"
         sx={{
@@ -276,6 +277,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           overflow: 'auto',
           width: '100%',
           p: 0,
+          mt: 8, // 为顶部导航栏留出空间
         }}
       >
         {children}

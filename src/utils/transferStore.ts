@@ -3,7 +3,7 @@
 export interface PersistedTransferItem {
 	id: string;
 	filename: string;
-	status: 'uploading' | 'completed' | 'error';
+	status: 'uploading' | 'completed' | 'error' | 'paused';
 	progress?: number;
 	updatedAt: number;
 }

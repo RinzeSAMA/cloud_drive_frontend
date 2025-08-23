@@ -72,7 +72,6 @@ const FileListTable: React.FC<FileListTableProps> = ({
 
   const [hoveredRow, setHoveredRow] = useState<number | null>(null);
 
-  console.log('TablePagination参数', pagination.page, pagination.rowsPerPage, pagination.count);
 
   return (
     <Paper>
