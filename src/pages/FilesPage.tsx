@@ -761,10 +761,10 @@ const FilesPage: React.FC = () => {
               {/* 左侧操作按钮 */}
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <UploadSpeedDial
-              onFilesUpload={files => Array.from(files).forEach(file => handleUploadWrapper(file, currentFolder?.id))}
+              onFilesUpload={files => Array.from(files).forEach(file => handleUploadWrapper(file, currentFolder?.id ?? 0))}
               onFoldersUpload={files => {
                 const folderTree = buildFolderTree(files);
-                uploadFolderTree(folderTree, currentFolder?.id, handleUploadWrapper);
+                uploadFolderTree(folderTree, currentFolder?.id ?? 0, handleUploadWrapper);
               }}
             />
               <Button
